@@ -1,0 +1,41 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1778614620149,
+      "tag": "0000_broad_rattler",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1778663337736,
+      "tag": "0001_short_hemingway",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1778732989842,
+      "tag": "0002_whole_mac_gargan",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1778756838771,
+      "tag": "0003_dusty_cobalt_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1778762981055,
+      "tag": "0004_early_giant_girl",
+      "breakpoints": true
+    }
+  ]
+}
