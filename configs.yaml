@@ -1,0 +1,11 @@
+providers:
+  bulksmsbd:
+    api_key: "0QpIpHmFaI5maSnVnD0r"
+    sender_ids:
+      - "8809648908177"
+    base_url: "http://localhost:3000/sandbox/bulksmsbd"
+  greenweb:
+    api_key: "TOK4b6e3f4e615bbb1c7f26298d5568dde0NNN20220611"
+    sender_ids:
+      - "8809617615046"
+    base_url: "http://localhost:3000/sandbox/greenweb"

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+data/
+dashboard/node_modules/
+dashboard/dist/
+.DS_Store
+*.local
+scratch/
+bun.lockb

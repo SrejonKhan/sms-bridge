@@ -1,0 +1,33 @@
+providers:
+  bulksmsbd:
+    api_key: "dummy_api_key"
+    sender_ids: 
+      - "dummy_sender_id"
+    base_url: "https://api.bulksmsbd.com/v1"
+  greenweb:
+    api_key: "dummy_api_key"
+    sender_ids: 
+      - "dummy_sender_id"
+    base_url: "https://api.greenweb.com.bd/api.php"
+
+
+# Routing strategy configurations
+routing:
+  priority_failover: {} # Simple priority-based failover
+  
+  weighted_distribution:
+    weights:
+      bulksmsbd: 80
+      greenweb: 20
+  
+  health_aware:
+    window_size: 50
+    fail_threshold: 0.85
+    
+  rule_based:
+    rules:
+      - prefix: "017" # Grameenphone
+        provider: bulksmsbd
+      - prefix: "019" # Banglalink
+        provider: greenweb
+      - default: bulksmsbd
