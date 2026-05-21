@@ -87,12 +87,12 @@ export class RoutingEngine implements IRoutingEngine {
       }
     }
 
-    // 4. Fixed: Just use the first available candidate (respects override order)
+    // 3. Fixed: Just use the first available candidate (respects override order)
     if (strategy === "fixed") {
       return viable[0];
     }
 
-    // 5. Default: Priority failover
+    // 4. Default: Priority failover
     // Sort by optimistic balance and health score for a smart default
     return [...viable].sort((a, b) => {
       const scoreA = a.optimisticBalance * a.healthScore;
