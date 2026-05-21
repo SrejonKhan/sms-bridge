@@ -1,4 +1,4 @@
-import { db } from "./connection.js";
+import { db, initializeDatabase } from "./connection.js";
 import { profileProviders, profiles, providers, senderIds } from "./schema.js";
 
 function generateApiKey(): string {
@@ -6,6 +6,7 @@ function generateApiKey(): string {
 }
 
 async function seed() {
+  await initializeDatabase();
   console.log("Seeding database...");
 
   const profile = db

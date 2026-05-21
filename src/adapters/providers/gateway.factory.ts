@@ -4,6 +4,7 @@ import type {
 } from "../../core/ports/services.js";
 import { BulkSMSBdGateway } from "./bulk-sms-bd.gateway.js";
 import { GreenWebGateway } from "./greenweb.gateway.js";
+import { SandboxGateway } from "./sandbox.gateway.js";
 
 export class ProviderGatewayFactory implements IProviderGatewayFactory {
   create(
@@ -17,6 +18,8 @@ export class ProviderGatewayFactory implements IProviderGatewayFactory {
         return new BulkSMSBdGateway(baseUrl, apiKey, apiSecret || "");
       case "greenweb":
         return new GreenWebGateway(baseUrl, apiKey);
+      case "sandbox":
+        return new SandboxGateway();
       default:
         throw new Error(`Unknown provider type: ${type}`);
     }

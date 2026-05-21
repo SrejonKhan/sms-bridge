@@ -8,3 +8,4 @@ dashboard/dist/
 *.local
 scratch/
 bun.lockb
+src/infra/db/migrations/
