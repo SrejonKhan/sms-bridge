@@ -379,11 +379,11 @@ The dashboard API under `/portal/api/portal` covers stats, messages, queue jobs,
 
 Repository: [github.com/SrejonKhan/sms-bridge](https://github.com/SrejonKhan/sms-bridge).
 
-1. Fork and branch from `master`.
+1. Fork and branch from `main`.
 2. `bun install` at the repo root. For UI work, `bun install` inside `dashboard/` as well.
 3. Keep changes small and covered by the path you touched: library, API, worker, or dashboard.
 4. `bun run check` before opening a pull request. Biome is the formatter and linter (2-space indent, double quotes).
-5. Open a PR against `master` with what changed and how you ran it.
+5. Open a PR against `main` with what changed and how you ran it.
 
 Leave these out of commits: real `configs.yaml` keys, `data/*.db`, and local tool state under `.puku/`.
 
