@@ -1,7 +1,12 @@
 import ky from "ky";
 
+// The dashboard can be mounted at any base path (/portal, /admin/sms, ...).
+// Its API always lives under `<mount>/api/*`, so derive the mount directory
+// from the current location instead of hardcoding a path.
+const BASE_PATH = window.location.pathname.replace(/[^/]*$/, "");
+
 const api = ky.create({
-  prefix: "/api/portal",
+  prefix: `${BASE_PATH}api/portal`,
 });
 
 export interface Profile {
@@ -123,13 +128,17 @@ export interface Stats {
 export const getStats = (): Promise<Stats> => api.get("stats").json();
 export const getMessages = (limit = 50): Promise<Message[]> =>
   api.get(`messages?limit=${limit}`).json();
+const providersApi = ky.create({
+  prefix: `${BASE_PATH}api`,
+});
+
 export const getConfiguredProviders = (): Promise<ProviderConfig[]> =>
-  ky.get("/api/v1/providers").json();
+  providersApi.get("providers").json();
 export const updateProviderConfig = (
   id: string,
   data: { enabled?: boolean; priority?: number },
 ): Promise<ProviderConfig> =>
-  ky.patch(`/api/v1/providers/${id}`, { json: data }).json();
+  providersApi.patch(`providers/${id}`, { json: data }).json();
 
 export const createProvider = (data: Partial<Provider>): Promise<Provider> =>
   api.post("providers", { json: data }).json();
@@ -184,7 +193,7 @@ export const getQueueJobs = (
 
 // Sandbox API
 const sandbox = ky.create({
-  prefix: "/sandbox",
+  prefix: `${BASE_PATH}api/sandbox`,
 });
 
 export interface SandboxMessage {

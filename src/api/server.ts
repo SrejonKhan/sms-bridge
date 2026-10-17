@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { serveStatic } from "hono/bun";
 import { logger } from "hono/logger";
 import { config } from "../config/index.js";
 import { createContainer, createRedisClient } from "../container.js";
 import { GatewayError } from "../core/errors.js";
+import { createDashboard } from "../dashboard/index.js";
 import { createSmsWorker } from "../worker/sms.worker.js";
 import { createPortalRoutes } from "./routes/portal.routes.js";
 import { createProviderRoutes } from "./routes/provider.routes.js";
@@ -54,26 +54,8 @@ app.route(
 );
 app.route("/sandbox", createSandboxRoutes(container.sandboxController));
 
-// Serve static files for the portal
-app.use(
-  "/portal/*",
-  serveStatic({
-    root: "./dashboard/dist",
-    rewriteRequestPath: (path) => path.replace(/^\/portal/, ""),
-  }),
-);
-
-// Fallback for SPA routing: any request to /portal/* that isn't a file should serve index.html
-app.get("/portal/*", async (c, next) => {
-  const path = c.req.path;
-  // If it's a file request (e.g., .js, .css, .png), let it 404 if not found by serveStatic
-  if (path.includes(".")) {
-    return next();
-  }
-  return serveStatic({ path: "./dashboard/dist/index.html" })(c, next);
-});
-
-app.get("/portal", (c) => c.redirect("/portal/index.html"));
+// Management dashboard (UI + its API), self-contained and mountable anywhere
+app.route("/portal", createDashboard(container));
 
 app.onError((err, c) => {
   console.error("API Error:", err);

@@ -2,8 +2,16 @@
   "name": "sms-bridge",
   "version": "1.0.0",
   "description": "Hexagonal SMS Gateway for BulkSMSBd and GreenWeb",
-  "module": "index.ts",
+  "module": "src/index.ts",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dashboard": "./src/dashboard/index.ts"
+  },
+  "files": [
+    "src",
+    "dashboard/dist"
+  ],
   "scripts": {
     "dev": "bun run --watch src/api/server.ts",
     "worker": "bun run src/worker/index.ts",
@@ -11,6 +19,8 @@
     "seed": "bun run src/infra/db/seed.ts",
     "db:migrate": "bun run src/infra/db/migrate.ts",
     "build": "bun build src/api/server.ts src/worker/index.ts src/jobs/index.ts --outdir dist --target bun",
+    "build:dashboard": "cd dashboard && bun install && bun run build",
+    "prepublishOnly": "bun run build:dashboard",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check --write .",

@@ -1,6 +1,13 @@
 export { SMSBridge } from "./client.js";
 export type { SMSBridgeConfig } from "./client.js";
 
+// Management dashboard (also available via the "sms-bridge/dashboard" subpath)
+export { createDashboard } from "./dashboard/index.js";
+export type {
+  DashboardDependencies,
+  DashboardSource,
+} from "./dashboard/index.js";
+
 // Export Core Ports
 export type {
   IMessageRepository,
