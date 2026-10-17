@@ -3,13 +3,13 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
-  FlaskConical,
   RefreshCw,
   Settings2,
   Trash2,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import * as API from "@/api";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -129,52 +129,46 @@ export function Sandbox() {
   };
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-amber-500" />
-            <h2 className="text-lg font-bold tracking-tight">
-              Provider Sandbox
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground italic">
-            "MailCatcher" for SMS. Inspect caught traffic and simulate gateway
-            failures.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchData}
-            disabled={loading}
-            className="gap-2"
-          >
-            <RefreshCw className={cn("w-3 h-3", loading && "animate-spin")} />
-            Refresh
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={handleClear}
-            className="gap-2"
-          >
-            <Trash2 className="w-3 h-3" />
-            Clear Captures
-          </Button>
-        </div>
-      </div>
+    <div className="p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">
+      <PageHeader
+        title="Sandbox"
+        description="MailCatcher for SMS — inspect captured traffic and simulate gateway failures."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchData}
+              disabled={loading}
+              className="gap-2"
+            >
+              <RefreshCw
+                className={cn("w-3.5 h-3.5", loading && "animate-spin")}
+              />
+              Refresh
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleClear}
+              className="gap-2"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Clear captures
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Settings Panel */}
         <div className="lg:col-span-1 space-y-6">
           <div className="space-y-1">
-            <h3 className="text-xs font-bold uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground flex items-center gap-2">
               <Settings2 className="w-3 h-3" />
               Mock Settings
             </h3>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Configure how providers behave in sandbox mode.
             </p>
           </div>
@@ -191,11 +185,11 @@ export function Sandbox() {
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor={`failure-rate-${type}`}
-                      className="text-[10px] font-bold text-muted-foreground uppercase"
+                      className="text-xs font-medium text-muted-foreground"
                     >
                       Failure Rate (0-1)
                     </label>
-                    <span className="text-[10px] font-mono">
+                    <span className="text-xs font-mono">
                       {(getSetting(type).failureRate * 100).toFixed(0)}%
                     </span>
                   </div>
@@ -217,7 +211,7 @@ export function Sandbox() {
                 <div className="space-y-2">
                   <label
                     htmlFor={`latency-${type}`}
-                    className="text-[10px] font-bold text-muted-foreground uppercase"
+                    className="text-xs font-medium text-muted-foreground"
                   >
                     Latency (ms)
                   </label>
@@ -235,7 +229,7 @@ export function Sandbox() {
                 <div className="space-y-2">
                   <label
                     htmlFor={`error-code-${type}`}
-                    className="text-[10px] font-bold text-muted-foreground uppercase"
+                    className="text-xs font-medium text-muted-foreground"
                   >
                     Custom Error Code
                   </label>
@@ -257,11 +251,11 @@ export function Sandbox() {
         {/* Captures Panel */}
         <div className="lg:col-span-2 space-y-6">
           <div className="space-y-1">
-            <h3 className="text-xs font-bold uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground flex items-center gap-2">
               <Database className="w-3 h-3" />
               Captured Traffic
             </h3>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Real-time stream of incoming requests to mock endpoints.
             </p>
           </div>
@@ -308,13 +302,13 @@ export function Sandbox() {
                               <ChevronRight className="w-3 h-3 text-muted-foreground" />
                             )}
                           </TableCell>
-                          <TableCell className="font-mono text-[10px] text-muted-foreground">
+                          <TableCell className="font-mono text-xs text-muted-foreground">
                             {format(new Date(m.createdAt), "HH:mm:ss.SSS")}
                           </TableCell>
                           <TableCell>
                             <Badge
                               variant="outline"
-                              className="text-[9px] uppercase font-mono"
+                              className="text-xs uppercase font-mono"
                             >
                               {m.providerType}
                             </Badge>
@@ -323,7 +317,7 @@ export function Sandbox() {
                             {m.recipient}
                           </TableCell>
                           <TableCell className="max-w-[200px]">
-                            <p className="text-[11px] text-muted-foreground truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {m.body}
                             </p>
                           </TableCell>
@@ -338,16 +332,16 @@ export function Sandbox() {
                                 <div className="grid grid-cols-2 gap-8 text-xs">
                                   <div className="space-y-4">
                                     <div className="space-y-1">
-                                      <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
+                                      <h4 className="text-xs font-medium text-muted-foreground">
                                         Message Payload
                                       </h4>
-                                      <div className="bg-background border border-border p-3 rounded-md font-mono text-[11px] leading-relaxed">
+                                      <div className="bg-background border border-border p-3 rounded-md font-mono text-xs leading-relaxed">
                                         {m.body}
                                       </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                       <div className="space-y-1">
-                                        <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
+                                        <h4 className="text-xs font-medium text-muted-foreground">
                                           Recipient
                                         </h4>
                                         <p className="font-mono text-muted-foreground">
@@ -355,7 +349,7 @@ export function Sandbox() {
                                         </p>
                                       </div>
                                       <div className="space-y-1">
-                                        <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
+                                        <h4 className="text-xs font-medium text-muted-foreground">
                                           Sender ID
                                         </h4>
                                         <p className="font-mono text-muted-foreground">
@@ -366,10 +360,10 @@ export function Sandbox() {
                                   </div>
                                   <div className="space-y-4">
                                     <div className="space-y-1">
-                                      <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
+                                      <h4 className="text-xs font-medium text-muted-foreground">
                                         Raw HTTP Request Body
                                       </h4>
-                                      <pre className="bg-background border border-border p-3 rounded-md font-mono text-[10px] overflow-x-auto text-muted-foreground">
+                                      <pre className="bg-background border border-border p-3 rounded-md font-mono text-xs overflow-x-auto text-muted-foreground">
                                         {JSON.stringify(
                                           JSON.parse(m.rawRequest || "{}"),
                                           null,

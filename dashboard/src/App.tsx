@@ -28,12 +28,13 @@ const App: React.FC = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState(true);
 
   const fetchData = useCallback(async () => {
     try {
       const results = await Promise.allSettled([
         API.getStats(),
-        API.getMessages(),
+        API.getMessages(500),
         API.getConfiguredProviders(),
         API.getProfiles(),
         API.getQueueStatus(),
@@ -46,6 +47,8 @@ const App: React.FC = () => {
       if (results[3].status === "fulfilled") setProfiles(results[3].value);
       if (results[4].status === "fulfilled") setQueueStatus(results[4].value);
 
+      setConnected(results.some((res) => res.status === "fulfilled"));
+
       results.forEach((res, i) => {
         if (res.status === "rejected") {
           console.error(`API ${i} failed:`, res.reason);
@@ -53,6 +56,7 @@ const App: React.FC = () => {
       });
     } catch (err) {
       console.error("Fetch data error:", err);
+      setConnected(false);
     } finally {
       setLoading(false);
     }
@@ -67,10 +71,10 @@ const App: React.FC = () => {
   if (loading && !stats) {
     return (
       <div className="flex items-center justify-center h-screen bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-            Initializing Dashboard
+        <div className="flex flex-col items-center gap-3">
+          <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent" />
+          <span className="text-sm text-muted-foreground">
+            Loading dashboard…
           </span>
         </div>
       </div>
@@ -78,12 +82,18 @@ const App: React.FC = () => {
   }
 
   return (
-    <DashboardLayout status="operational" version="1.2.0">
+    <DashboardLayout connected={connected}>
       <Routes>
         <Route path="/" element={<Navigate to="/overview" replace />} />
         <Route
           path="/overview"
-          element={<Overview stats={stats} queueStatus={queueStatus} />}
+          element={
+            <Overview
+              stats={stats}
+              queueStatus={queueStatus}
+              messages={messages}
+            />
+          }
         />
         <Route
           path="/providers"

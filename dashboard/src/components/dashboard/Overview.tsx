@@ -1,130 +1,139 @@
 import {
   AlertCircle,
-  ArrowDownRight,
-  ArrowUpRight,
   CheckCircle2,
   FlaskConical,
   Layers,
   Send,
 } from "lucide-react";
+import { useMemo } from "react";
 import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import type { QueueStatus, Stats } from "@/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import type { Message, QueueStatus, Stats } from "@/api";
+import { Card, CardContent } from "@/components/ui/Card";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { cn } from "@/lib/utils";
 
 interface OverviewProps {
   stats: Stats | null;
   queueStatus: QueueStatus | null;
+  messages: Message[];
 }
 
-// Mock chart data for 24h
-const chartData = Array.from({ length: 24 }).map((_, i) => ({
-  time: `${i}:00`,
-  volume: Math.floor(Math.random() * 100) + 20,
-  failed: Math.floor(Math.random() * 5),
-}));
+interface HourBucket {
+  time: string;
+  sent: number;
+  failed: number;
+}
 
-export function Overview({ stats, queueStatus }: OverviewProps) {
+/** Buckets recent messages into hourly counts for the last 24 hours. */
+function buildHourlyVolume(messages: Message[]): HourBucket[] {
+  const now = new Date();
+  const buckets: HourBucket[] = [];
+  const index = new Map<string, HourBucket>();
+
+  for (let i = 23; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 3_600_000);
+    const key = `${d.toDateString()}|${d.getHours()}`;
+    const bucket = {
+      time: `${String(d.getHours()).padStart(2, "0")}:00`,
+      sent: 0,
+      failed: 0,
+    };
+    buckets.push(bucket);
+    index.set(key, bucket);
+  }
+
+  for (const m of messages) {
+    const d = new Date(m.createdAt);
+    const bucket = index.get(`${d.toDateString()}|${d.getHours()}`);
+    if (!bucket) continue;
+    if (m.status === "failed" || m.status === "dead") {
+      bucket.failed += 1;
+    } else {
+      bucket.sent += 1;
+    }
+  }
+
+  return buckets;
+}
+
+export function Overview({ stats, queueStatus, messages }: OverviewProps) {
   const successRate =
     (stats?.total ?? 0) > 0
       ? (((stats?.sent ?? 0) / (stats?.total ?? 1)) * 100).toFixed(1)
       : "0.0";
 
-  const cards = [
+  const queueDepth =
+    (queueStatus?.counts as { waiting?: number; wait?: number })?.waiting ??
+    (queueStatus?.counts as { waiting?: number; wait?: number })?.wait ??
+    0;
+
+  const chartData = useMemo(() => buildHourlyVolume(messages), [messages]);
+  const hasTraffic = chartData.some((b) => b.sent > 0 || b.failed > 0);
+
+  const tiles = [
     {
-      label: "Total Sent Today",
-      value: stats?.todayCount || 0,
+      label: "Sent today",
+      value: stats?.todayCount ?? 0,
       icon: Send,
-      color: "text-primary",
-      trend: "+12%",
-      trendUp: true,
+      iconColor: "text-primary",
     },
     {
-      label: "Success Rate",
+      label: "Success rate",
       value: `${successRate}%`,
       icon: CheckCircle2,
-      color: "text-emerald-500",
-      trend: "+0.4%",
-      trendUp: true,
+      iconColor: "text-success",
     },
     {
       label: "Failed",
-      value: stats?.failed || 0,
+      value: stats?.failed ?? 0,
       icon: AlertCircle,
-      color:
-        (stats?.failed ?? 0) > 0 ? "text-red-500" : "text-muted-foreground",
-      trend: "-2%",
-      trendUp: false,
+      iconColor:
+        (stats?.failed ?? 0) > 0 ? "text-destructive" : "text-muted-foreground",
     },
     {
-      label: "Queue Depth",
-      value:
-        (queueStatus?.counts as { waiting?: number; wait?: number })?.waiting ??
-        (queueStatus?.counts as { waiting?: number; wait?: number })?.wait ??
-        0,
+      label: "Queue depth",
+      value: queueDepth,
       icon: Layers,
-      color: "text-amber-500",
-      trend: "Normal",
-      trendUp: true,
+      iconColor: "text-muted-foreground",
     },
     {
-      label: "Sandbox Captures",
-      value: stats?.sandboxCount || 0,
+      label: "Sandbox captures",
+      value: stats?.sandboxCount ?? 0,
       icon: FlaskConical,
-      color: "text-amber-500",
-      trend: "Testing",
-      trendUp: true,
+      iconColor: "text-warning",
     },
   ];
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold tracking-tight">System Overview</h2>
-        <p className="text-xs text-muted-foreground italic">
-          Real-time performance metrics and delivery status.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((card) => {
-          const Icon = card.icon;
+    <div className="p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">
+      <PageHeader
+        title="Overview"
+        description="Delivery metrics and system status at a glance."
+      />
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+        {tiles.map((tile) => {
+          const Icon = tile.icon;
           return (
-            <Card
-              key={card.label}
-              className="group hover:border-primary/50 transition-colors"
-            >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-                <CardTitle className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                  {card.label}
-                </CardTitle>
-                <Icon className={cn("w-4 h-4", card.color)} />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold tracking-tight">
-                    {card.value}
+            <Card key={tile.label}>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {tile.label}
                   </span>
-                  <div
-                    className={cn(
-                      "flex items-center text-[10px] font-bold",
-                      card.trendUp ? "text-emerald-500" : "text-red-500",
-                    )}
-                  >
-                    {card.trendUp ? (
-                      <ArrowUpRight className="w-3 h-3" />
-                    ) : (
-                      <ArrowDownRight className="w-3 h-3" />
-                    )}
-                    {card.trend}
-                  </div>
+                  <Icon className={cn("w-4 h-4", tile.iconColor)} />
+                </div>
+                <div className="text-2xl font-semibold tracking-tight">
+                  {tile.value}
                 </div>
               </CardContent>
             </Card>
@@ -132,93 +141,185 @@ export function Overview({ stats, queueStatus }: OverviewProps) {
         })}
       </div>
 
-      <Card className="p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold">Send Volume</h3>
-            <p className="text-xs text-muted-foreground">
-              Message throughput over the last 24 hours
+      <Card>
+        <CardContent className="p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold">Send volume</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Hourly message counts over the last 24 hours (latest{" "}
+              {messages.length} messages)
             </p>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-primary" />
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                Volume
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-red-500" />
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                Failed
-              </span>
-            </div>
-          </div>
-        </div>
 
-        <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData}>
-              <defs>
-                <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="hsl(var(--primary))"
-                    stopOpacity={0.3}
+          {hasTraffic ? (
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={chartData}
+                  margin={{ top: 4, right: 8, bottom: 0, left: -16 }}
+                >
+                  <defs>
+                    <linearGradient id="fillSent" x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="0%"
+                        stopColor="var(--chart-series-1)"
+                        stopOpacity={0.25}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="var(--chart-series-1)"
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="0"
+                    vertical={false}
+                    stroke="var(--chart-grid)"
                   />
-                  <stop
-                    offset="95%"
-                    stopColor="hsl(var(--primary))"
-                    stopOpacity={0}
+                  <XAxis
+                    dataKey="time"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: "var(--chart-axis-ink)" }}
+                    interval={2}
                   />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke="hsl(var(--border))"
-              />
-              <XAxis
-                dataKey="time"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                interval={2}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  borderColor: "hsl(var(--border))",
-                  fontSize: "12px",
-                  borderRadius: "8px",
-                }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
-              <Area
-                type="monotone"
-                dataKey="volume"
-                stroke="hsl(var(--primary))"
-                fillOpacity={1}
-                fill="url(#colorVolume)"
-                strokeWidth={2}
-              />
-              <Area
-                type="monotone"
-                dataKey="failed"
-                stroke="#ef4444"
-                fill="transparent"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "var(--chart-axis-ink)" }}
+                  />
+                  <Tooltip
+                    cursor={{ stroke: "var(--chart-axis-ink)", strokeWidth: 1 }}
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      borderColor: "hsl(var(--border))",
+                      color: "hsl(var(--popover-foreground))",
+                      fontSize: "12px",
+                      borderRadius: "8px",
+                    }}
+                    itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+                  />
+                  <Legend
+                    iconType="plainline"
+                    wrapperStyle={{ fontSize: "12px" }}
+                  />
+                  <Area
+                    type="monotone"
+                    name="Sent"
+                    dataKey="sent"
+                    stroke="var(--chart-series-1)"
+                    fill="url(#fillSent)"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                  <Area
+                    type="monotone"
+                    name="Failed"
+                    dataKey="failed"
+                    stroke="var(--chart-failed)"
+                    fill="transparent"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground gap-1">
+              <p className="text-sm">No traffic in the last 24 hours</p>
+              <p className="text-xs">
+                Send a test message from the Testing page to see it here.
+              </p>
+            </div>
+          )}
+        </CardContent>
       </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground mb-3">
+              Lifetime totals
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Total messages</dt>
+                <dd className="font-medium tabular-nums">{stats?.total ?? 0}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Delivered</dt>
+                <dd className="font-medium tabular-nums">
+                  {stats?.delivered ?? 0}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Dead-lettered</dt>
+                <dd className="font-medium tabular-nums">{stats?.dead ?? 0}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground mb-3">
+              In flight
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Pending</dt>
+                <dd className="font-medium tabular-nums">
+                  {stats?.pending ?? 0}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Queued</dt>
+                <dd className="font-medium tabular-nums">{stats?.queued ?? 0}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Workers active</dt>
+                <dd className="font-medium tabular-nums">
+                  {queueStatus?.counts?.active ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground mb-3">
+              Queue health
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Waiting</dt>
+                <dd className="font-medium tabular-nums">{queueDepth}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Failed jobs</dt>
+                <dd
+                  className={cn(
+                    "font-medium tabular-nums",
+                    (queueStatus?.counts?.failed ?? 0) > 0 &&
+                      "text-destructive",
+                  )}
+                >
+                  {queueStatus?.counts?.failed ?? 0}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Completed</dt>
+                <dd className="font-medium tabular-nums">
+                  {queueStatus?.counts?.completed ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

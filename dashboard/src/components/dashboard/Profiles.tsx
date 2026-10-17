@@ -437,7 +437,7 @@ export function Profiles({
           )?.weights || {};
         return (
           <div className="space-y-2">
-            <h5 className="text-[9px] font-bold uppercase text-muted-foreground mb-1">
+            <h5 className="text-xs font-medium text-muted-foreground mb-1">
               Provider Weights (%)
             </h5>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -446,7 +446,7 @@ export function Profiles({
                   key={p.id}
                   className="flex items-center justify-between gap-2 bg-muted/10 p-1.5 rounded border border-border/50"
                 >
-                  <span className="text-[10px] font-medium truncate flex-1">
+                  <span className="text-xs font-medium truncate flex-1">
                     {p.displayName}
                   </span>
                   <Input
@@ -457,14 +457,14 @@ export function Profiles({
                     onChange={(e) =>
                       updateWeight(p.id, parseInt(e.target.value, 10) || 0)
                     }
-                    className="w-16 h-7 bg-background border border-border rounded px-2 py-0.5 text-[10px] font-mono"
+                    className="w-16 h-7 bg-background border border-border rounded px-2 py-0.5 text-xs font-mono"
                   />
                 </div>
               ))}
             </div>
             <div
               className={cn(
-                "text-[9px] mt-2 border-t border-border pt-1 font-bold",
+                "text-xs mt-2 border-t border-border pt-1 font-bold",
                 effectiveProviders.reduce(
                   (acc, p) => acc + (weights[p.id] || 0),
                   0,
@@ -498,7 +498,7 @@ export function Profiles({
             <div className="space-y-1">
               <label
                 htmlFor="health-window-size"
-                className="text-[10px] font-bold uppercase text-muted-foreground"
+                className="text-xs font-medium text-muted-foreground"
               >
                 Window Size
               </label>
@@ -513,16 +513,16 @@ export function Profiles({
                     parseInt(e.target.value, 10),
                   )
                 }
-                className="w-full h-8 bg-background border border-border rounded px-2 py-1 text-[10px] font-mono"
+                className="w-full h-8 bg-background border border-border rounded px-2 py-1 text-xs font-mono"
               />
-              <p className="text-[9px] text-muted-foreground italic">
+              <p className="text-xs text-muted-foreground">
                 Messages to track.
               </p>
             </div>
             <div className="space-y-1">
               <label
                 htmlFor="health-threshold"
-                className="text-[10px] font-bold uppercase text-muted-foreground"
+                className="text-xs font-medium text-muted-foreground"
               >
                 Threshold
               </label>
@@ -540,9 +540,9 @@ export function Profiles({
                     parseFloat(e.target.value),
                   )
                 }
-                className="w-full h-8 bg-background border border-border rounded px-2 py-1 text-[10px] font-mono"
+                className="w-full h-8 bg-background border border-border rounded px-2 py-1 text-xs font-mono"
               />
-              <p className="text-[9px] text-muted-foreground italic">
+              <p className="text-xs text-muted-foreground">
                 Min success rate.
               </p>
             </div>
@@ -576,14 +576,14 @@ export function Profiles({
         return (
           <div className="space-y-2">
             <div className="flex items-center justify-between mb-1">
-              <h5 className="text-[9px] font-bold uppercase text-muted-foreground">
+              <h5 className="text-xs font-medium text-muted-foreground">
                 Prefix Rules
               </h5>
               <Button
                 variant="link"
                 size="sm"
                 onClick={addRule}
-                className="h-auto p-0 text-[9px] font-bold uppercase"
+                className="h-auto p-0 text-xs font-medium"
               >
                 + Add Rule
               </Button>
@@ -602,7 +602,7 @@ export function Profiles({
                         onChange={(e) =>
                           updateRule(idx, "prefix", e.target.value)
                         }
-                        className="w-full h-7 bg-transparent text-[10px] font-mono focus-visible:ring-0 border-none px-0"
+                        className="w-full h-7 bg-transparent text-xs font-mono focus-visible:ring-0 border-none px-0"
                       />
                     </div>
                     <ChevronRight className="w-3 h-3 text-muted-foreground opacity-30" />
@@ -612,7 +612,7 @@ export function Profiles({
                         onChange={(e) =>
                           updateRule(idx, "provider", e.target.value)
                         }
-                        className="w-full bg-transparent text-[10px] focus:outline-none"
+                        className="w-full bg-transparent text-xs focus:outline-none"
                       >
                         <option value="">Select Provider</option>
                         {effectiveProviders.map((p) => (
@@ -640,7 +640,7 @@ export function Profiles({
       default:
         return (
           <div className="p-4 border border-dashed border-border rounded text-center bg-muted/5">
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               No parameters required.
             </span>
           </div>
@@ -657,7 +657,7 @@ export function Profiles({
     <div className="flex h-full overflow-hidden">
       <div className="w-64 border-r border-border bg-muted/5 flex flex-col">
         <div className="p-4 border-b border-border flex items-center justify-between">
-          <h3 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
+          <h3 className="text-xs font-medium text-muted-foreground">
             Profiles
           </h3>
           <button
@@ -701,8 +701,10 @@ export function Profiles({
           <>
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <h2 className="text-lg font-bold">{selectedProfile.name}</h2>
-                <div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+                <h2 className="text-xl font-semibold tracking-tight">
+                  {selectedProfile.name}
+                </h2>
+                <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
                   <Shield className="w-3 h-3" />
                   <span>ID: {selectedProfile.id}</span>
                 </div>
@@ -712,7 +714,7 @@ export function Profiles({
                   variant="secondary"
                   size="sm"
                   onClick={handleRegenerateKey}
-                  className="text-[10px] font-bold uppercase flex items-center gap-2"
+                  className="text-xs font-medium flex items-center gap-2"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Regenerate Key
@@ -741,7 +743,7 @@ export function Profiles({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="api-key"
-                        className="text-[10px] font-bold text-muted-foreground uppercase"
+                        className="text-xs font-medium text-muted-foreground"
                       >
                         API Key
                       </label>
@@ -749,7 +751,7 @@ export function Profiles({
                         variant="link"
                         size="sm"
                         onClick={() => setShowApiKey(!showApiKey)}
-                        className="h-auto p-0 text-[9px] font-bold uppercase flex items-center gap-1"
+                        className="h-auto p-0 text-xs font-medium flex items-center gap-1"
                       >
                         {showApiKey ? (
                           <EyeOff className="w-3 h-3" />
@@ -774,7 +776,7 @@ export function Profiles({
                         className={cn(
                           "h-8 text-xs gap-2",
                           copied &&
-                            "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20",
+                            "bg-success/10 text-success border-success/20 hover:bg-success/20",
                         )}
                       >
                         {copied ? (
@@ -800,7 +802,7 @@ export function Profiles({
                   <div className="space-y-1">
                     <label
                       htmlFor="routing-mode"
-                      className="text-[10px] font-bold text-muted-foreground uppercase"
+                      className="text-xs font-medium text-muted-foreground"
                     >
                       Mode
                     </label>
@@ -820,7 +822,7 @@ export function Profiles({
                       </SelectContent>
                     </Select>
                   </div>
-                  <p className="text-[9px] text-muted-foreground italic mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Select the core logic used to choose providers.
                   </p>
                 </CardContent>
@@ -842,7 +844,7 @@ export function Profiles({
                       {renderStrategyEditor()}
 
                       <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-4">
-                        <p className="text-[9px] text-muted-foreground italic flex-1">
+                        <p className="text-xs text-muted-foreground flex-1">
                           Configure parameters for the{" "}
                           {selectedProfile.routingStrategy.replace("_", " ")}{" "}
                           logic.
@@ -851,7 +853,7 @@ export function Profiles({
                           size="sm"
                           onClick={() => handleSaveConfig()}
                           disabled={isSavingConfig}
-                          className="h-8 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 text-[10px] font-bold uppercase gap-2"
+                          className="h-8 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 text-xs font-medium gap-2"
                         >
                           {isSavingConfig ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -878,7 +880,7 @@ export function Profiles({
                   variant="link"
                   size="sm"
                   onClick={() => setShowAddOverride(!showAddOverride)}
-                  className="h-auto p-0 text-[10px] font-bold uppercase"
+                  className="h-auto p-0 text-xs font-medium"
                 >
                   <Plus className="w-3 h-3" /> Add Override
                 </Button>
@@ -890,7 +892,7 @@ export function Profiles({
                     <div className="space-y-1">
                       <label
                         htmlFor="new-override-provider"
-                        className="text-[9px] font-bold uppercase text-muted-foreground"
+                        className="text-xs font-medium text-muted-foreground"
                       >
                         Provider
                       </label>
@@ -929,7 +931,7 @@ export function Profiles({
                     <div className="space-y-1">
                       <label
                         htmlFor="new-override-sender"
-                        className="text-[9px] font-bold uppercase text-muted-foreground"
+                        className="text-xs font-medium text-muted-foreground"
                       >
                         Sender ID
                       </label>
@@ -973,7 +975,7 @@ export function Profiles({
                         size="sm"
                         onClick={handleAddOverride}
                         disabled={!newOverride.providerId}
-                        className="flex-1 h-8 text-[10px] font-bold uppercase"
+                        className="flex-1 h-8 text-xs font-medium"
                       >
                         Add
                       </Button>
@@ -981,7 +983,7 @@ export function Profiles({
                         variant="secondary"
                         size="sm"
                         onClick={() => setShowAddOverride(false)}
-                        className="h-8 text-[10px] font-bold uppercase"
+                        className="h-8 text-xs font-medium"
                       >
                         Cancel
                       </Button>
@@ -1019,7 +1021,7 @@ export function Profiles({
                                 </span>
                               </div>
                             </TableCell>
-                            <TableCell className="font-mono text-[10px]">
+                            <TableCell className="font-mono text-xs">
                               {override.senderId || (
                                 <span className="italic opacity-50">
                                   Default
@@ -1046,7 +1048,7 @@ export function Profiles({
                 ) : (
                   <div className="p-12 flex flex-col items-center justify-center text-muted-foreground">
                     <Server className="w-8 h-8 opacity-20 mb-2" />
-                    <p className="text-xs italic">
+                    <p className="text-xs">
                       No specific provider overrides configured for this
                       profile.
                     </p>
@@ -1116,7 +1118,7 @@ export function Profiles({
           <div className="py-4">
             <label
               htmlFor="new-profile-name"
-              className="text-[10px] font-bold text-muted-foreground uppercase mb-1 block"
+              className="text-xs font-medium text-muted-foreground mb-1 block"
             >
               Profile Name
             </label>

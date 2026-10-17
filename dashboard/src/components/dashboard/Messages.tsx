@@ -4,14 +4,14 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
-  Filter,
   Search,
-  Zap,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import type { Message } from "@/api";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Select,
   SelectContent,
@@ -29,101 +29,102 @@ import {
 } from "@/components/ui/Table";
 import { cn } from "@/lib/utils";
 
-interface Message {
-  id: string;
-  status: string;
-  createdAt: string | Date;
-  recipient: string;
-  body: string;
-  providerId?: string;
-  providerName?: string;
-  routingStrategy?: string;
-  latency?: number;
-  failedReason?: string;
-  profileId?: string;
-  retryCount?: number;
-  priority?: string;
-  queuedAt?: string | Date;
-  dequeuedAt?: string | Date;
-  processedAt?: string | Date;
-  responseBody?: string;
-}
-
 interface MessagesProps {
   messages: Message[];
+}
+
+const STATUS_VARIANT: Record<
+  string,
+  "success" | "destructive" | "warning" | "default" | "outline"
+> = {
+  sent: "success",
+  delivered: "success",
+  failed: "destructive",
+  dead: "destructive",
+  pending: "warning",
+  queued: "default",
+};
+
+function maskRecipient(recipient: string) {
+  if (!recipient) return "****";
+  return `****${recipient.slice(-4)}`;
+}
+
+function DetailField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1">
+      <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
+      {children}
+    </div>
+  );
+}
+
+function LifecycleStep({ label, at }: { label: string; at?: string | Date }) {
+  return (
+    <div className="text-center flex-1">
+      <p className="text-[11px] text-muted-foreground mb-1">{label}</p>
+      <p className="font-mono text-xs">
+        {at ? format(new Date(at), "HH:mm:ss.SSS") : "--"}
+      </p>
+    </div>
+  );
 }
 
 export function Messages({ messages }: MessagesProps) {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
 
-  const filteredMessages =
-    statusFilter === "all"
-      ? messages
-      : messages.filter((m) => m.status === statusFilter);
-
-  const getStatusVariant = (
-    status: string,
-  ): "success" | "destructive" | "warning" | "default" | "outline" => {
-    switch (status) {
-      case "sent":
-        return "success";
-      case "failed":
-        return "destructive";
-      case "pending":
-        return "warning";
-      case "queued":
-        return "default";
-      case "delivered":
-        return "success";
-      case "sandbox":
-        return "warning";
-      default:
-        return "outline";
-    }
-  };
-
-  const maskRecipient = (recipient: string) => {
-    if (!recipient) return "****";
-    const last4 = recipient.slice(-4);
-    return `****${last4}`;
-  };
+  const filteredMessages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return messages.filter((m) => {
+      if (statusFilter !== "all" && m.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        m.recipient?.toLowerCase().includes(q) ||
+        m.body?.toLowerCase().includes(q) ||
+        m.id?.toLowerCase().includes(q)
+      );
+    });
+  }, [messages, statusFilter, search]);
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold tracking-tight">Message Audit</h2>
-        <p className="text-xs text-muted-foreground italic">
-          Comprehensive logs of all incoming and outgoing SMS traffic.
-        </p>
-      </div>
+    <div className="p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto">
+      <PageHeader
+        title="Messages"
+        description="Audit log of all SMS traffic through the gateway."
+      />
 
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 flex-1 max-w-sm">
-          <div className="relative w-full">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder="Search recipient..."
-              className="pl-8 h-9 text-xs"
-            />
-          </div>
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search recipient, body, or ID…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8 h-9"
+          />
         </div>
-        <div className="flex items-center gap-2">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 w-[150px] text-xs">
-              <div className="flex items-center gap-2">
-                <Filter className="w-3 h-3 text-muted-foreground" />
-                <SelectValue placeholder="All Statuses" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="sent">Sent</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
-              <SelectItem value="queued">Queued</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-9 w-[160px]">
+            <SelectValue placeholder="All statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="sent">Sent</SelectItem>
+            <SelectItem value="delivered">Delivered</SelectItem>
+            <SelectItem value="queued">Queued</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="failed">Failed</SelectItem>
+            <SelectItem value="dead">Dead</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <Card className="overflow-hidden">
@@ -132,7 +133,7 @@ export function Messages({ messages }: MessagesProps) {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead>Timestamp</TableHead>
+                <TableHead>Time</TableHead>
                 <TableHead>Recipient</TableHead>
                 <TableHead>Message</TableHead>
                 <TableHead>Provider</TableHead>
@@ -142,12 +143,22 @@ export function Messages({ messages }: MessagesProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {filteredMessages.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={8}
+                    className="h-28 text-center text-sm text-muted-foreground"
+                  >
+                    No messages match the current filters.
+                  </TableCell>
+                </TableRow>
+              )}
               {filteredMessages.map((m) => (
                 <React.Fragment key={m.id}>
                   <TableRow
                     className={cn(
                       "cursor-pointer",
-                      expandedRow === m.id && "bg-muted/10",
+                      expandedRow === m.id && "bg-muted/40",
                     )}
                     onClick={() =>
                       setExpandedRow(expandedRow === m.id ? null : m.id)
@@ -155,20 +166,20 @@ export function Messages({ messages }: MessagesProps) {
                   >
                     <TableCell>
                       {expandedRow === m.id ? (
-                        <ChevronDown className="w-3 h-3" />
+                        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="w-3 h-3" />
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                       )}
                     </TableCell>
-                    <TableCell className="font-mono text-[10px] text-muted-foreground">
-                      {format(new Date(m.createdAt), "HH:mm:ss.SSS")}
+                    <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
+                      {format(new Date(m.createdAt), "MMM d, HH:mm:ss")}
                     </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap">
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
                       {maskRecipient(m.recipient)}
                     </TableCell>
-                    <TableCell className="max-w-[200px]">
+                    <TableCell className="max-w-[240px]">
                       <p
-                        className="text-[11px] text-muted-foreground truncate"
+                        className="text-xs text-muted-foreground truncate"
                         title={m.body}
                       >
                         {m.body}
@@ -179,29 +190,23 @@ export function Messages({ messages }: MessagesProps) {
                         variant={
                           m.providerId === "sandbox" ? "warning" : "secondary"
                         }
-                        className={cn(
-                          "font-mono text-[10px] uppercase",
-                          m.providerId === "sandbox" &&
-                            "bg-amber-500/10 text-amber-500 border-amber-500/20",
-                        )}
+                        className="font-mono text-[11px]"
                       >
-                        {m.providerName || m.providerId || "AUTO"}
+                        {m.providerName || m.providerId || "auto"}
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                        {m.routingStrategy?.replace(/_/g, " ") || "DEFAULT"}
-                      </span>
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                      {m.routingStrategy?.replace(/_/g, " ") || "default"}
                     </TableCell>
                     <TableCell>
                       <Badge
-                        variant={getStatusVariant(m.status)}
-                        className="uppercase text-[10px]"
+                        variant={STATUS_VARIANT[m.status] ?? "outline"}
+                        className="text-[11px]"
                       >
                         {m.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono text-[10px] text-muted-foreground">
+                    <TableCell className="text-right font-mono text-xs text-muted-foreground tabular-nums">
                       {m.latency ? `${m.latency}ms` : "--"}
                     </TableCell>
                   </TableRow>
@@ -209,146 +214,81 @@ export function Messages({ messages }: MessagesProps) {
                     <TableRow>
                       <TableCell
                         colSpan={8}
-                        className="bg-muted/5 p-6 border-b border-border/50"
+                        className="bg-muted/20 p-6 border-b border-border"
                       >
-                        <div className="grid grid-cols-2 gap-8 text-xs">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 text-sm">
                           <div className="space-y-4">
-                            <div className="space-y-1">
-                              <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                Message Body
-                              </h4>
-                              <div className="bg-background border border-border p-3 rounded-md font-mono text-[11px] leading-relaxed">
+                            <DetailField label="Message body">
+                              <div className="bg-background border border-border p-3 rounded-md font-mono text-xs leading-relaxed">
                                 {m.body}
                               </div>
-                            </div>
-                            {m.failedReason && (
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-destructive tracking-widest">
-                                  Error Message
-                                </h4>
-                                <div className="bg-destructive/10 border border-destructive/20 p-3 rounded-md text-destructive font-mono text-[11px]">
-                                  {m.failedReason}
-                                </div>
-                              </div>
+                            </DetailField>
+                            {m.responseBody && (
+                              <DetailField label="Upstream response">
+                                <pre className="bg-background border border-border p-3 rounded-md font-mono text-xs overflow-x-auto">
+                                  {m.responseBody}
+                                </pre>
+                              </DetailField>
                             )}
                           </div>
-                          <div className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                  Message ID
-                                </h4>
+                          <div className="space-y-5">
+                            <div className="grid grid-cols-2 gap-4 text-xs">
+                              <DetailField label="Message ID">
                                 <p className="font-mono text-muted-foreground truncate">
                                   {m.id}
                                 </p>
-                              </div>
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                  Profile
-                                </h4>
+                              </DetailField>
+                              <DetailField label="Recipient">
+                                <p className="font-mono text-muted-foreground">
+                                  {m.recipient}
+                                </p>
+                              </DetailField>
+                              <DetailField label="Profile">
                                 <p className="font-mono text-muted-foreground truncate">
                                   {m.profileId}
                                 </p>
-                              </div>
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                  Retries
-                                </h4>
+                              </DetailField>
+                              <DetailField label="Retries">
                                 <p className="font-mono text-muted-foreground">
                                   {m.retryCount || 0}
                                 </p>
-                              </div>
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                  Priority
-                                </h4>
+                              </DetailField>
+                              <DetailField label="Priority">
                                 <p className="font-mono text-muted-foreground">
                                   {m.priority}
                                 </p>
-                              </div>
+                              </DetailField>
                             </div>
 
-                            <div className="space-y-3 pt-2">
-                              <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest flex items-center gap-2">
-                                <Clock className="w-3 h-3" />
-                                Internal Lifecycle
+                            <div className="space-y-2">
+                              <h4 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5" />
+                                Lifecycle
                               </h4>
-                              <div className="flex items-center gap-3 bg-background/50 p-3 rounded-lg border border-border/50">
-                                <div className="text-center flex-1">
-                                  <p className="text-[9px] text-muted-foreground uppercase mb-1">
-                                    Ingested
-                                  </p>
-                                  <p className="font-mono text-[10px]">
-                                    {m.createdAt
-                                      ? format(
-                                          new Date(m.createdAt),
-                                          "HH:mm:ss.SSS",
-                                        )
-                                      : "--"}
-                                  </p>
-                                </div>
-                                <ArrowRight className="w-3 h-3 text-muted-foreground/30" />
-                                <div className="text-center flex-1">
-                                  <p className="text-[9px] text-muted-foreground uppercase mb-1">
-                                    Queued
-                                  </p>
-                                  <p className="font-mono text-[10px]">
-                                    {m.queuedAt
-                                      ? format(
-                                          new Date(m.queuedAt),
-                                          "HH:mm:ss.SSS",
-                                        )
-                                      : "--"}
-                                  </p>
-                                </div>
-                                <ArrowRight className="w-3 h-3 text-muted-foreground/30" />
-                                <div className="text-center flex-1">
-                                  <p className="text-[9px] text-muted-foreground uppercase mb-1">
-                                    Dequeued
-                                  </p>
-                                  <p className="font-mono text-[10px]">
-                                    {m.dequeuedAt
-                                      ? format(
-                                          new Date(m.dequeuedAt),
-                                          "HH:mm:ss.SSS",
-                                        )
-                                      : "--"}
-                                  </p>
-                                </div>
-                                <ArrowRight className="w-3 h-3 text-muted-foreground/30" />
-                                <div className="text-center flex-1">
-                                  <p className="text-[9px] text-muted-foreground uppercase mb-1">
-                                    Processed
-                                  </p>
-                                  <p className="font-mono text-[10px]">
-                                    {m.processedAt
-                                      ? format(
-                                          new Date(m.processedAt),
-                                          "HH:mm:ss.SSS",
-                                        )
-                                      : "--"}
-                                  </p>
-                                </div>
+                              <div className="flex items-center gap-2 bg-background p-3 rounded-md border border-border">
+                                <LifecycleStep
+                                  label="Ingested"
+                                  at={m.createdAt}
+                                />
+                                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                <LifecycleStep label="Queued" at={m.queuedAt} />
+                                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                <LifecycleStep
+                                  label="Dequeued"
+                                  at={m.dequeuedAt}
+                                />
+                                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                <LifecycleStep
+                                  label="Processed"
+                                  at={m.processedAt}
+                                />
                               </div>
-                              <div className="flex items-center gap-2 justify-end text-[10px] text-muted-foreground italic">
-                                <Zap className="w-3 h-3 text-emerald-500" />
-                                Total processing time:{" "}
-                                {m.latency
-                                  ? `${m.latency}ms`
-                                  : "Calculating..."}
-                              </div>
+                              {m.latency != null && (
+                                <p className="text-xs text-muted-foreground text-right">
+                                  Total processing time: {m.latency}ms
+                                </p>
+                              )}
                             </div>
-
-                            {m.responseBody && (
-                              <div className="space-y-1">
-                                <h4 className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-                                  Upstream Response
-                                </h4>
-                                <pre className="bg-background border border-border p-3 rounded-md font-mono text-[10px] overflow-x-auto">
-                                  {m.responseBody}
-                                </pre>
-                              </div>
-                            )}
                           </div>
                         </div>
                       </TableCell>
