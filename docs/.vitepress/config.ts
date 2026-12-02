@@ -19,14 +19,14 @@ export default defineConfig({
         items: [
           { text: "Overview", link: "/" },
           {
-            text: "Self-hosting",
+            text: "Self Host",
             link: "/self-host",
             items: [{ text: "HTTP API", link: "/http-api" }],
           },
           { text: "Library", link: "/library" },
           { text: "Agents", link: "/agents" },
           { text: "Better Auth", link: "/better-auth" },
-          { text: "Custom providers", link: "/providers" },
+          { text: "Custom Providers", link: "/providers" },
           { text: "Contributing", link: "/contributing" },
         ],
       },
