@@ -6,7 +6,7 @@ Runtime is [Bun](https://bun.sh). SQLite goes through `bun:sqlite`. The HTTP ser
 
 ## Which guide
 
-- [Self-host](./self-host.md) the API, worker, dashboard, and balance sync. That process sends through the three built-in providers configured in `configs.yaml`.
+- [Self-host](./self-host.md) the API, worker, dashboard, and balance sync. Pull `ghcr.io/srejonkhan/sms-bridge`, or run the checkout with Bun. That process sends through the three built-in providers configured in `configs.yaml`.
 - [Library](./library.md) embeds `SMSBridge` in your process. `send()` can return immediately (`queued`) or wait for the provider (`sent` or `failed`).
 - [Custom providers](./providers.md) is how a vendor with its own credentials and HTTP shape gets registered.
 - [HTTP API](./http-api.md) is the contract for any language that is not calling the package directly.

@@ -7,3 +7,4 @@ data
 README.md
 dist
 *.log
+src/infra/db/migrations

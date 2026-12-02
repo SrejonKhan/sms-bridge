@@ -1,10 +1,26 @@
 # Library
 
-Install the package and call it from your process:
+Install the package with the manager you already use. The process that imports it has to be [Bun](https://bun.sh): SQLite is `bun:sqlite`, and the dashboard reads files with `Bun.file`. npm, pnpm, and yarn only install it. They do not run it.
 
-```bash
+::: code-group
+
+```sh [npm]
+npm install sms-bridge
+```
+
+```sh [pnpm]
+pnpm add sms-bridge
+```
+
+```sh [yarn]
+yarn add sms-bridge
+```
+
+```sh [bun]
 bun add sms-bridge
 ```
+
+:::
 
 | Import | Export |
 | --- | --- |

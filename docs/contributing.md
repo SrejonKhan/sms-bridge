@@ -10,7 +10,7 @@ Repository: [github.com/SrejonKhan/sms-bridge](https://github.com/SrejonKhan/sms
 
 Leave these out of commits: real `configs.yaml` keys, `data/*.db`, and local tool state under `.puku/`.
 
-Preview the docs with `bun run docs`. The site is built from `docs/` and published by `.github/workflows/docs.yml` on push to `main`.
+Preview the docs with `bun run docs`. The site is built from `docs/` and published by `.github/workflows/docs.yml` on push to `main`. `.github/workflows/image.yml` publishes `ghcr.io/srejonkhan/sms-bridge` on the same branch.
 
 Enable Pages once in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow has nothing to deploy to until that source is selected.
 
