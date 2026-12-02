@@ -1,8 +1,8 @@
 # Library
 
-The library embeds sms-bridge in a [Bun](https://bun.sh) process. The application calls `SMSBridge.send()`. It does not call the [HTTP API](./http-api.md).
+The library embeds sms-bridge in a Node.js or [Bun](https://bun.sh) process. The application calls `SMSBridge.send()`. It does not call the [HTTP API](./http-api.md).
 
-An application that is not a Bun process [self-hosts](./self-host.md) the server and calls the HTTP API. npm, pnpm, and yarn can install this package. They cannot execute it. The importing process has to be Bun, because SQLite is `bun:sqlite` and the dashboard reads files with `Bun.file`.
+An application written in another language [self-hosts](./self-host.md) the server and calls the HTTP API. npm, pnpm, yarn, and bun install this package. Node.js 24 runs it with the built-in `node:sqlite` module. Node.js 22 runs it when started with `--experimental-sqlite`. Bun uses `bun:sqlite`. The same `import` works in either runtime.
 
 ## Installation
 
@@ -146,7 +146,7 @@ const result = await sms.send({
 
 ```ts
 import { Hono } from "hono";
-import { createDashboard, SMSBridge } from "sms-bridge";
+import { createDashboard, listen, SMSBridge } from "sms-bridge";
 
 const sms = new SMSBridge({
   providers: {
@@ -163,7 +163,7 @@ await sms.init();
 const app = new Hono();
 app.route("/admin/sms", createDashboard(sms));
 
-Bun.serve({ port: 4000, fetch: app.fetch });
+await listen({ port: 4000, fetch: app.fetch });
 ```
 
 `prepublishOnly` builds the UI into `dashboard/dist`. A dependency on the git repository needs that build before the UI files exist.

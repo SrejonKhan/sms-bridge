@@ -3,7 +3,7 @@ import { defineConfig } from "vitepress";
 export default defineConfig({
   title: "sms-bridge",
   description:
-    "SMS gateway. Self-host the HTTP server, or call SMSBridge.send() from a Bun application.",
+    "SMS gateway. Self-host the HTTP server, or call SMSBridge.send() from Node.js or Bun.",
   base: "/sms-bridge/",
   cleanUrls: true,
   lastUpdated: true,
@@ -24,6 +24,7 @@ export default defineConfig({
             items: [{ text: "HTTP API", link: "/http-api" }],
           },
           { text: "Library", link: "/library" },
+          { text: "Better Auth", link: "/better-auth" },
           { text: "Custom providers", link: "/providers" },
           { text: "Contributing", link: "/contributing" },
         ],

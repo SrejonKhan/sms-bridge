@@ -33,7 +33,7 @@ src/
 docs/              this site
 ```
 
-Domain code depends on ports. SQLite, Redis, HTTP, and each SMS vendor are adapters. `createContainer()` constructs them.
+Domain code depends on ports. SQLite, Redis, HTTP, and each SMS vendor are adapters. `createContainer()` constructs them. The library runs on Node.js 24, on Node.js 22 with `--experimental-sqlite`, and on Bun. The scripts in this repository are started with Bun.
 
 A local checkout reads provider credentials from the environment variables documented in [Self-hosting](./self-host.md), and from `./configs.yaml` when that file exists. Copy `configs.example.yaml` to `configs.yaml`. A value written as `${NAME}` is replaced with the environment variable `NAME`.
 

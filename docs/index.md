@@ -8,10 +8,12 @@ There are two integrations. An application uses one of them.
 
 | Integration | Use it when |
 | --- | --- |
-| [Library](./library.md) | The application runs on [Bun](https://bun.sh) and calls `SMSBridge.send()`. |
-| [Self-hosting](./self-host.md) | The application is not a Bun process. Run the HTTP server and call the [HTTP API](./http-api.md). |
+| [Library](./library.md) | The application runs on Node.js or [Bun](https://bun.sh) and calls `SMSBridge.send()`. |
+| [Self-hosting](./self-host.md) | The application is not a Node.js or Bun process. Run the HTTP server and call the [HTTP API](./http-api.md). |
 
 Self-hosting is the HTTP API. The library does not send requests to that API. A provider class written in an application is visible only to the library process that constructed it. The server image loads the built-in providers. See [Custom providers](./providers.md).
+
+[Better Auth](./better-auth.md) sends its phone-number and two-factor codes through either integration. Better Auth creates the code and checks it. sms-bridge delivers the SMS.
 
 ## Message processing
 

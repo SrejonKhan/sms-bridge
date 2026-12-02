@@ -1,6 +1,7 @@
 import { Hono } from "hono";
-import { SMSBridge } from "../src/index.js";
 import { createDashboard } from "../src/dashboard/index.js";
+import { listen, SMSBridge } from "../src/index.js";
+
 // When installed from npm:
 //   import { SMSBridge } from "sms-bridge";
 //   import { createDashboard } from "sms-bridge/dashboard";
@@ -36,7 +37,7 @@ async function main() {
   app.route("/admin/sms", createDashboard(sms));
 
   // 3. Serve
-  Bun.serve({ port: 4000, fetch: app.fetch });
+  listen({ port: 4000, fetch: app.fetch });
   console.log("Dashboard available at http://localhost:4000/admin/sms");
 
   // The dashboard works at any mount path ("/portal", "/admin/sms", even "/")

@@ -1,6 +1,6 @@
 # Self-hosting
 
-The self-hosted server is the [HTTP API](./http-api.md). Clients in any language call `POST /v1/sms/send`. A Bun application that uses the [library](./library.md) calls `SMSBridge.send()` and does not run this server.
+The self-hosted server is the [HTTP API](./http-api.md). Clients in any language call `POST /v1/sms/send`. A Node.js or Bun application that uses the [library](./library.md) calls `SMSBridge.send()` and does not run this server.
 
 The image is `ghcr.io/srejonkhan/sms-bridge`. It listens on port `8080`. The container serves the HTTP API, the dashboard, and one worker. Redis stores the queue. Configuration is a set of environment variables. Compose reads those variables from a `.env` file in the same directory as the Compose file.
 

@@ -3,6 +3,7 @@ import { logger } from "hono/logger";
 import { createContainer, createRedisClient } from "../container.js";
 import { GatewayError } from "../core/errors.js";
 import { createDashboard } from "../dashboard/index.js";
+import { listen } from "../http/listen.js";
 import { createSmsWorker } from "../worker/sms.worker.js";
 import { createPortalRoutes } from "./routes/portal.routes.js";
 import { createProviderRoutes } from "./routes/provider.routes.js";
@@ -69,30 +70,8 @@ app.onError((err, c) => {
 
 const port = container.port;
 
-function isPortInUse(err: unknown): boolean {
-  if (err instanceof Error) {
-    const msg = err.message || "";
-    return (
-      msg.includes("EADDRINUSE") ||
-      msg.includes("port") ||
-      msg.includes("in use")
-    );
-  }
-  return false;
-}
-
-try {
-  const server = Bun.serve({
-    port,
-    fetch: app.fetch,
-  });
-  console.log(`SMSBridge API listening on ${server.hostname}:${server.port}`);
-} catch (err: unknown) {
-  if (isPortInUse(err)) {
-    console.error(
-      `[SMSBridge] Port ${port} is already in use. Is another instance running?`,
-    );
-    process.exit(1);
-  }
-  throw err;
-}
+const server = await listen({
+  port,
+  fetch: app.fetch,
+});
+console.log(`SMSBridge API listening on port ${server.port}`);

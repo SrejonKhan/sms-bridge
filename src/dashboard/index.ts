@@ -1,6 +1,8 @@
-import { Hono } from "hono";
-import { dirname, join, resolve, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Hono } from "hono";
 import { createPortalRoutes } from "../api/routes/portal.routes.js";
 import { createProviderRoutes } from "../api/routes/provider.routes.js";
 import { createSandboxRoutes } from "../api/routes/sandbox.routes.js";
@@ -42,8 +44,8 @@ function resolveDeps(source: DashboardSource): DashboardDependencies {
  *
  * const app = new Hono();
  * app.route("/portal", createDashboard(sms));
- * Bun.serve({ port: 3000, fetch: app.fetch });
- * // Dashboard now available at http://localhost:3000/portal
+ * listen({ port: 8080, fetch: app.fetch });
+ * // Dashboard now available at http://localhost:8080/portal
  * ```
  *
  * The UI uses hash-based routing and relative asset/API URLs, so any mount
@@ -66,25 +68,51 @@ export function createDashboard(source: DashboardSource): Hono {
       deps.providerRegistry as never,
     ),
   );
-  app.route("/api/sandbox", createSandboxRoutes(deps.sandboxController as never));
+  app.route(
+    "/api/sandbox",
+    createSandboxRoutes(deps.sandboxController as never),
+  );
 
   // Derives the mount prefix ("/portal/") from the matched route pattern
   // ("/portal/*"), so asset paths resolve for any mount point.
   const relativePath = (routePath: string, path: string): string => {
-    const prefix = routePath.endsWith("*")
-      ? routePath.slice(0, -1)
-      : routePath;
+    const prefix = routePath.endsWith("*") ? routePath.slice(0, -1) : routePath;
     return decodeURIComponent(path.slice(prefix.length));
+  };
+
+  const CONTENT_TYPES: Record<string, string> = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".map": "application/json",
+    ".txt": "text/plain; charset=utf-8",
   };
 
   const serveFile = async (relPath: string): Promise<Response | null> => {
     const absPath = resolve(join(DIST_DIR, relPath));
-    if (absPath !== DIST_DIR && !absPath.startsWith(DIST_DIR + sep)) return null;
-    const file = Bun.file(absPath);
-    if (!(await file.exists())) return null;
+    if (absPath !== DIST_DIR && !absPath.startsWith(DIST_DIR + sep))
+      return null;
+    if (!existsSync(absPath)) return null;
+    const data = await readFile(absPath);
     const immutable = relPath.startsWith("assets/");
-    return new Response(file, {
+    const type =
+      CONTENT_TYPES[extname(absPath).toLowerCase()] ??
+      "application/octet-stream";
+    return new Response(data, {
       headers: {
+        "Content-Type": type,
         "Cache-Control": immutable
           ? "public, max-age=31536000, immutable"
           : "no-cache",
@@ -100,7 +128,9 @@ export function createDashboard(source: DashboardSource): Hono {
       return c.redirect(`${url.pathname}/${url.search}`);
     }
     return serveFile("index.html").then(
-      (res) => res ?? c.text("Dashboard assets not found. Run the dashboard build.", 404),
+      (res) =>
+        res ??
+        c.text("Dashboard assets not found. Run the dashboard build.", 404),
     );
   });
 
