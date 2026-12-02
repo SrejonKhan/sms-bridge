@@ -1,4 +1,4 @@
-export type ProviderType = "bulksmsbd" | "greenweb";
+export type ProviderType = "bulksmsbd" | "greenweb" | "sandbox" | (string & {});
 
 export type MessageStatus =
   | "pending"

@@ -13,17 +13,22 @@ export interface WorkerDependencies {
   redis: Redis;
 }
 
+export interface SmsJobData {
+  messageId: string;
+  metadata?: Record<string, unknown>;
+}
+
 export function createSmsWorker(deps: WorkerDependencies) {
   const worker = new Worker(
     "sms-bridge",
-    async (job: Job<{ messageId: string }>) => {
-      const { messageId } = job.data;
+    async (job: Job<SmsJobData>) => {
+      const { messageId, metadata } = job.data;
       const message = await deps.messageRepo.findById(messageId);
       if (!message) {
         throw new Error(`Message ${messageId} not found`);
       }
 
-      await processMessage(message, deps);
+      await processMessage(message, deps, metadata);
     },
     {
       connection: deps.redis,
@@ -44,7 +49,11 @@ export function createSmsWorker(deps: WorkerDependencies) {
   return worker;
 }
 
-async function processMessage(message: Message, deps: WorkerDependencies) {
+async function processMessage(
+  message: Message,
+  deps: WorkerDependencies,
+  metadata?: Record<string, unknown>,
+) {
   const dequeuedAt = new Date();
   await deps.messageRepo.updateStatus(message.id, "queued", { dequeuedAt });
 
@@ -53,6 +62,7 @@ async function processMessage(message: Message, deps: WorkerDependencies) {
       message.recipient,
       message.body,
       message.profileId,
+      metadata,
     );
     const processedAt = new Date();
     const latency = processedAt.getTime() - message.createdAt.getTime();

@@ -1,5 +1,8 @@
 import type { SendResult } from "../../core/domain/models.js";
-import type { IProviderGateway } from "../../core/ports/services.js";
+import type {
+  GatewaySendContext,
+  IProviderGateway,
+} from "../../core/ports/services.js";
 
 /**
  * Sandbox Gateway Implementation
@@ -8,11 +11,8 @@ import type { IProviderGateway } from "../../core/ports/services.js";
 export class SandboxGateway implements IProviderGateway {
   readonly type = "sandbox";
 
-  async send(
-    recipient: string,
-    body: string,
-    senderId: string,
-  ): Promise<SendResult> {
+  async send(ctx: GatewaySendContext): Promise<SendResult> {
+    const { recipient, body, senderId } = ctx;
     // Simulate network latency
     await new Promise((resolve) => setTimeout(resolve, 300));
 

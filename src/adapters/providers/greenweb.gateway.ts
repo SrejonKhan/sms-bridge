@@ -1,7 +1,10 @@
 import ky, { HTTPError } from "ky";
 import type { SendResult } from "../../core/domain/models.js";
 import { ProviderError } from "../../core/errors.js";
-import type { IProviderGateway } from "../../core/ports/services.js";
+import type {
+  GatewaySendContext,
+  IProviderGateway,
+} from "../../core/ports/services.js";
 
 /**
  * GreenWeb SMS Gateway Implementation
@@ -19,11 +22,8 @@ export class GreenWebGateway implements IProviderGateway {
   /**
    * Sends an SMS using GreenWeb's JSON POST API.
    */
-  async send(
-    recipient: string,
-    body: string,
-    senderId: string,
-  ): Promise<SendResult> {
+  async send(ctx: GatewaySendContext): Promise<SendResult> {
+    const { recipient, body, senderId } = ctx;
     // The API endpoint for JSON interactions
     const url = `${this.baseUrl.replace(/\/$/, "")}/g_api.php?json`;
 

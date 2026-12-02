@@ -1,7 +1,10 @@
 import ky, { HTTPError } from "ky";
 import type { SendResult } from "../../core/domain/models.js";
 import { ProviderError } from "../../core/errors.js";
-import type { IProviderGateway } from "../../core/ports/services.js";
+import type {
+  GatewaySendContext,
+  IProviderGateway,
+} from "../../core/ports/services.js";
 
 const ERROR_CODES: Record<string, string> = {
   "202": "SMS Submitted Successfully",
@@ -36,11 +39,8 @@ export class BulkSMSBdGateway implements IProviderGateway {
     _apiSecret?: string,
   ) {}
 
-  async send(
-    recipient: string,
-    body: string,
-    senderId: string,
-  ): Promise<SendResult> {
+  async send(ctx: GatewaySendContext): Promise<SendResult> {
+    const { recipient, body, senderId } = ctx;
     const url = `${this.baseUrl.replace(/\/$/, "")}/smsapi`;
 
     const params = new URLSearchParams();

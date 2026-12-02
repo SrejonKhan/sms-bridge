@@ -1,6 +1,7 @@
-import { createContainer } from "./container.js";
 import type { SMSBridgeConfig } from "./container.js";
+import { createContainer } from "./container.js";
 import type { SendResult } from "./core/domain/models.js";
+import { createSmsWorker } from "./worker/sms.worker.js";
 
 export class SMSBridge {
   private container: any = null;
@@ -31,7 +32,9 @@ export class SMSBridge {
 
   private ensureInitialized() {
     if (!this.isInitialized || !this.container) {
-      throw new Error("SMSBridge is not initialized. Please call await smsBridge.init() first.");
+      throw new Error(
+        "SMSBridge is not initialized. Please call await smsBridge.init() first.",
+      );
     }
   }
 
@@ -42,6 +45,8 @@ export class SMSBridge {
     profileId?: string;
     routingHint?: string;
     isMasked?: boolean;
+    /** Vendor-specific fields. The selected gateway maps these onto its own request. */
+    metadata?: Record<string, unknown>;
   }) {
     this.ensureInitialized();
     const { messageRepo, queueService, providerRegistry } = this.container;
@@ -62,7 +67,11 @@ export class SMSBridge {
           status: "pending",
           retryCount: 0,
         });
-        await messageRepo.addLog(message.id, "created", "Message ingested via Library");
+        await messageRepo.addLog(
+          message.id,
+          "created",
+          "Message ingested via Library",
+        );
       } catch (e) {
         console.warn("[SMSBridge] Failed to create message record in DB:", e);
       }
@@ -75,9 +84,14 @@ export class SMSBridge {
 
     if (useQueue) {
       if (messageRepo && message) {
-        await messageRepo.updateStatus(message.id, "queued", { queuedAt: new Date() });
+        await messageRepo.updateStatus(message.id, "queued", {
+          queuedAt: new Date(),
+        });
       }
-      await queueService.enqueue("send-sms", { messageId });
+      await queueService.enqueue("send-sms", {
+        messageId,
+        metadata: params.metadata,
+      });
       return {
         success: true,
         messageId,
@@ -89,7 +103,10 @@ export class SMSBridge {
       const sendResult: SendResult = await providerRegistry.sendSms(
         params.recipient,
         params.body,
-        profileId
+        profileId,
+        params.metadata,
+        params.routingHint,
+        params.isMasked,
       );
       const latency = Date.now() - start;
 
@@ -102,15 +119,17 @@ export class SMSBridge {
             status,
             routingStrategy: sendResult.routingStrategy,
             latency,
-            responseBody: sendResult.error ? JSON.stringify({ error: sendResult.error }) : undefined,
+            responseBody: sendResult.error
+              ? JSON.stringify({ error: sendResult.error })
+              : undefined,
             processedAt: new Date(),
           });
           await messageRepo.addLog(
             message.id,
             status,
-            sendResult.success 
-              ? `Sent successfully via ${sendResult.providerName}` 
-              : `Send failed: ${sendResult.error}`
+            sendResult.success
+              ? `Sent successfully via ${sendResult.providerName}`
+              : `Send failed: ${sendResult.error}`,
           );
         } catch (e) {
           console.warn("[SMSBridge] Failed to update message status in DB:", e);
@@ -126,6 +145,24 @@ export class SMSBridge {
         error: sendResult.error,
       };
     }
+  }
+
+  /**
+   * Drains the queue in this process, using the gateways registered on this
+   * instance. `bun run worker` cannot see those gateways.
+   */
+  startWorker() {
+    this.ensureInitialized();
+    if (!this.config.redis?.url || !this.container.redisClient) {
+      throw new Error("SMSBridge.startWorker() requires redis.url");
+    }
+    return createSmsWorker({
+      messageRepo: this.container.messageRepo,
+      providerRegistry: this.container.providerRegistry,
+      queueService: this.container.queueService,
+      metrics: this.container.metrics,
+      redis: this.container.redisClient,
+    });
   }
 
   // Get raw container for advanced usage

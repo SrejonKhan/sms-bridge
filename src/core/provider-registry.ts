@@ -13,6 +13,7 @@ import type {
   IProviderRepository,
 } from "./ports/repositories.js";
 import type {
+  GatewayFactoryFn,
   IBalanceCache,
   IHealthTracker,
   IProviderGateway,
@@ -20,11 +21,29 @@ import type {
   IRoutingEngine,
 } from "./ports/services.js";
 
+/** Library and yaml provider records. Yaml always fills api_key and base_url. */
+export interface BridgeProviderCredentials {
+  api_key?: string;
+  api_secret?: string;
+  sender_ids?: string[];
+  base_url?: string;
+  type?: string;
+  config?: unknown;
+  gateway?: IProviderGateway;
+}
+
+export interface BridgeConfig {
+  providers: Record<string, BridgeProviderCredentials>;
+  routing?: FullConfig["routing"];
+}
+
+const BUILTIN_PROVIDER_TYPES = new Set(["bulksmsbd", "greenweb", "sandbox"]);
+
 export class ProviderRegistry {
   private gateways = new Map<string, IProviderGateway>();
 
   constructor(
-    private fullConfig: FullConfig,
+    private fullConfig: BridgeConfig,
     private configRepo: IProviderConfigRepository,
     private gatewayFactory: IProviderGatewayFactory,
     private profileRepo: IProfileRepository,
@@ -32,30 +51,67 @@ export class ProviderRegistry {
     private routingEngine: IRoutingEngine,
     private balanceCache: IBalanceCache,
     private healthTracker: IHealthTracker,
+    customGateways: Record<string, GatewayFactoryFn> = {},
   ) {
-    // Initialize gateways for all configured credentials
     for (const [id, creds] of Object.entries(this.fullConfig.providers)) {
-      this.gateways.set(
+      this.gateways.set(id, this.resolveGateway(id, creds, customGateways));
+    }
+  }
+
+  private resolveGateway(
+    id: string,
+    creds: BridgeProviderCredentials,
+    customGateways: Record<string, GatewayFactoryFn>,
+  ): IProviderGateway {
+    if (creds.gateway) {
+      return creds.gateway;
+    }
+
+    const type = creds.type || id;
+    const custom = customGateways[type];
+    if (custom) {
+      return custom({
         id,
-        this.gatewayFactory.create(
-          (creds as { type?: string }).type || id,
-          creds.base_url,
-          creds.api_key,
-        ),
+        type,
+        senderIds: creds.sender_ids ?? [],
+        config: creds.config,
+      });
+    }
+
+    if (type === "bulksmsbd" || type === "greenweb") {
+      if (!creds.api_key || !creds.base_url) {
+        throw new Error(
+          `Provider "${id}" of type "${type}" requires apiKey and baseUrl`,
+        );
+      }
+    }
+
+    if (BUILTIN_PROVIDER_TYPES.has(type)) {
+      return this.gatewayFactory.create(
+        type,
+        creds.base_url ?? "",
+        creds.api_key ?? "",
+        creds.api_secret,
       );
     }
+
+    throw new Error(`Unknown provider type: ${type} (provider "${id}")`);
   }
 
   async sendSms(
     recipient: string,
     body: string,
     profileId?: string,
+    metadata?: Record<string, unknown>,
+    routingHint?: string,
+    isMasked?: boolean,
   ): Promise<SendResult> {
     const request: MessageRequest = {
       recipient,
       body,
       priority: "normal",
-      isMasked: false, // Default
+      routingHint,
+      isMasked: isMasked ?? false,
     };
 
     // 1. Fetch profile and determine strategy
@@ -115,11 +171,12 @@ export class ProviderRegistry {
           continue;
         }
 
-        const result = await gateway.send(
+        const result = await gateway.send({
           recipient,
           body,
-          best.senderId.senderId,
-        );
+          senderId: best.senderId.senderId,
+          metadata,
+        });
 
         if (result.success) {
           await this.healthTracker.recordSuccess(best.provider.id);
@@ -196,9 +253,10 @@ export class ProviderRegistry {
         provider: {
           id: p.id,
           name: p.id,
-          type: p.id as ProviderType,
-          baseUrl: creds.base_url,
-          apiKey: creds.api_key,
+          type: (creds.type || p.id) as ProviderType,
+          baseUrl: creds.base_url ?? "",
+          apiKey: creds.api_key ?? "",
+          apiSecret: creds.api_secret,
           isActive: true,
           realBalance: 0,
         },

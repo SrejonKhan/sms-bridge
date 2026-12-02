@@ -1,10 +1,10 @@
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import type { RedisOptions } from "ioredis";
 import Redis from "ioredis";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
 import { config as dotenvConfig } from "./config/index.js";
-import { initializeDatabase, db } from "./infra/db/connection.js";
+import { db, initializeDatabase } from "./infra/db/connection.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -43,6 +43,11 @@ export function createRedisClient(url: string): Redis {
 }
 
 import { BullMqQueueService } from "./adapters/infra/bullmq-queue.service.js";
+import {
+  InMemoryBalanceCache,
+  InMemoryHealthTracker,
+  InMemoryQueueService,
+} from "./adapters/infra/in-memory-cache.js";
 import { PrometheusMetricsService } from "./adapters/infra/prometheus-metrics.service.js";
 import { RedisBalanceCache } from "./adapters/infra/redis-balance.cache.js";
 import { RedisHealthTracker } from "./adapters/infra/redis-health.tracker.js";
@@ -50,28 +55,40 @@ import { SQLiteMessageRepository } from "./adapters/infra/sqlite-message.reposit
 import { SQLiteProfileRepository } from "./adapters/infra/sqlite-profile.repository.js";
 import { SQLiteProviderRepository } from "./adapters/infra/sqlite-provider.repository.js";
 import { SQLiteProviderConfigRepository } from "./adapters/infra/sqlite-provider-config.repository.js";
-import { InMemoryBalanceCache, InMemoryHealthTracker, InMemoryQueueService } from "./adapters/infra/in-memory-cache.js";
 import { BulkSMSBdGateway } from "./adapters/providers/bulk-sms-bd.gateway.js";
 import { ProviderGatewayFactory } from "./adapters/providers/gateway.factory.js";
 import { GreenWebGateway } from "./adapters/providers/greenweb.gateway.js";
 import { SandboxController } from "./api/controllers/sandbox.controller.js";
-import type { IProviderGateway, IBalanceCache, IHealthTracker, IQueueService } from "./core/ports/services.js";
-import { ProviderRegistry } from "./core/provider-registry.js";
+import type {
+  GatewayFactoryFn,
+  IBalanceCache,
+  IHealthTracker,
+  IProviderGateway,
+  IQueueService,
+  ProviderEntry,
+} from "./core/ports/services.js";
+import {
+  type BridgeConfig,
+  ProviderRegistry,
+} from "./core/provider-registry.js";
 import { RetryEngine } from "./core/services/retry-engine.js";
 import { RoutingEngine } from "./core/services/routing-engine.js";
-import { loadProviderCredentials } from "./infra/provider-config.loader.js";
-import type { FullConfig } from "./infra/provider-config.loader.js";
 import { providers as schemaProviders } from "./infra/db/schema.js";
+import { loadProviderCredentials } from "./infra/provider-config.loader.js";
+
+function defaultBaseUrl(type: string): string | undefined {
+  if (type === "bulksmsbd") return "https://api.bulksmsbd.com/v1";
+  if (type === "greenweb") return "https://api.greenweb.com.bd/api.php";
+  return undefined;
+}
 
 export interface SMSBridgeConfig {
   providers: {
-    [key: string]: {
-      apiKey: string;
-      apiSecret?: string;
-      senderIds?: string[];
-      baseUrl?: string;
-      type?: string;
-    };
+    [key: string]: ProviderEntry;
+  };
+  /** Factories keyed by provider type. Invoked once per provider id. */
+  gateways?: {
+    [type: string]: GatewayFactoryFn;
   };
   database?: {
     type: "sqlite" | "memory" | "custom";
@@ -108,42 +125,52 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
   let balanceCache: IBalanceCache;
   let healthTracker: IHealthTracker;
   let queueService: IQueueService;
-  let redisClient: Redis | undefined = undefined;
+  let redisClient: Redis | undefined;
 
-  let fullConfig: FullConfig;
+  let fullConfig: BridgeConfig;
 
   // 1. Initialize configuration & database
   if (libConfig) {
     // A. Map user config to internal FullConfig
     fullConfig = {
       providers: {},
-      routing: {}
+      routing: {},
     };
 
     for (const [id, value] of Object.entries(libConfig.providers)) {
+      const type = value.type || id;
       fullConfig.providers[id] = {
         api_key: value.apiKey,
+        api_secret: value.apiSecret,
         sender_ids: value.senderIds || [],
-        base_url: value.baseUrl || (id === "bulksmsbd" ? "https://api.bulksmsbd.com/v1" : "https://api.greenweb.com.bd/api.php"),
-        type: value.type || id,
+        base_url: value.baseUrl || defaultBaseUrl(type),
+        type,
+        config: value.config,
+        gateway: value.gateway,
       };
     }
 
     if (libConfig.routing) {
       fullConfig.routing = {
-        priority_failover: libConfig.routing.defaultStrategy === "priority_failover" ? {} : undefined,
-        weighted_distribution: libConfig.routing.weightedWeights 
-          ? { weights: libConfig.routing.weightedWeights } 
+        priority_failover:
+          libConfig.routing.defaultStrategy === "priority_failover"
+            ? {}
+            : undefined,
+        weighted_distribution: libConfig.routing.weightedWeights
+          ? { weights: libConfig.routing.weightedWeights }
           : undefined,
-        health_aware: libConfig.routing.defaultStrategy === "health_aware" ? { window_size: 50, fail_threshold: 0.85 } : undefined,
+        health_aware:
+          libConfig.routing.defaultStrategy === "health_aware"
+            ? { window_size: 50, fail_threshold: 0.85 }
+            : undefined,
         rule_based: libConfig.routing.rules
           ? {
-              rules: libConfig.routing.rules.map(rule => ({
+              rules: libConfig.routing.rules.map((rule) => ({
                 prefix: rule.prefix,
                 provider: rule.provider,
-              }))
+              })),
             }
-          : undefined
+          : undefined,
       };
     }
 
@@ -157,7 +184,10 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
       providerConfigRepo = repos.providerConfig;
       profileRepo = repos.profile;
     } else {
-      const dbPath = dbType === "memory" ? ":memory:" : (libConfig.database?.path || "./data/sms-bridge.db");
+      const dbPath =
+        dbType === "memory"
+          ? ":memory:"
+          : libConfig.database?.path || "./data/sms-bridge.db";
       await initializeDatabase(dbPath);
 
       if (dbType === "memory") {
@@ -167,7 +197,9 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
           migrate(db, { migrationsFolder });
         } catch (e) {
           console.error("[SMSBridge] Migration error detail:", e);
-          console.warn("[SMSBridge] In-memory DB migration skipped or failed. Ensure migrations folder exists.");
+          console.warn(
+            "[SMSBridge] In-memory DB migration skipped or failed. Ensure migrations folder exists.",
+          );
         }
       }
 
@@ -188,7 +220,6 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
       healthTracker = new InMemoryHealthTracker();
       queueService = new InMemoryQueueService();
     }
-
   } else {
     // STANDALONE / CLI MODE (Fallback to existing behavior)
     await initializeDatabase(dotenvConfig.DB_PATH || "./data/sms-bridge.db");
@@ -222,6 +253,7 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
     routingEngine,
     balanceCache,
     healthTracker,
+    libConfig?.gateways,
   );
 
   // 3. Seed provider_configs from credentials keys (only if repository exists)
@@ -238,7 +270,9 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
         });
       }
     } catch (e) {
-      console.warn("[SMSBridge] Automatic provider seeding skipped (custom repository or DB not ready).");
+      console.warn(
+        "[SMSBridge] Automatic provider seeding skipped (custom repository or DB not ready).",
+      );
     }
   }
 

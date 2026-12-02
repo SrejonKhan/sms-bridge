@@ -14,9 +14,43 @@ export interface IBalanceCache {
   isActive(providerId: string): Promise<boolean>;
 }
 
+/** Fields every gateway receives. Vendor-specific request data rides in `metadata`. */
+export interface GatewaySendContext {
+  recipient: string;
+  body: string;
+  senderId: string;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * One provider entry on `SMSBridgeConfig`. Built-in vendors use `apiKey` and
+ * `baseUrl`. Any other vendor uses `gateway` or `config`.
+ */
+export interface ProviderEntry {
+  type?: string;
+  senderIds?: string[];
+  apiKey?: string;
+  apiSecret?: string;
+  baseUrl?: string;
+  /** Opaque vendor settings. Passed through to the gateway factory unchanged. */
+  config?: unknown;
+  /** Already constructed gateway. Skips the factory. */
+  gateway?: IProviderGateway;
+}
+
+/** Argument passed to a gateway factory. `config` is the raw provider entry value. */
+export interface GatewayFactoryEntry {
+  id: string;
+  type: string;
+  senderIds: string[];
+  config: unknown;
+}
+
+export type GatewayFactoryFn = (entry: GatewayFactoryEntry) => IProviderGateway;
+
 export interface IProviderGateway {
   readonly type: string;
-  send(recipient: string, body: string, senderId: string): Promise<SendResult>;
+  send(ctx: GatewaySendContext): Promise<SendResult>;
   checkBalance(): Promise<number>;
 }
 

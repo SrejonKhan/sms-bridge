@@ -1,4 +1,8 @@
-import { SMSBridge } from "../src/index.js";
+import {
+  type GatewaySendContext,
+  type IProviderGateway,
+  SMSBridge,
+} from "../src/index.js";
 
 /**
  * Example 1: Zero-Infrastructure / Synchronous Direct Mode
@@ -21,7 +25,7 @@ async function runZeroInfraExample() {
     // We set database to 'memory' so no SQLite files are created on disk.
     // In-memory balance caching and health metrics tracking are automatically used.
     database: {
-      type: "memory", 
+      type: "memory",
     },
     routing: {
       defaultStrategy: "priority_failover",
@@ -111,8 +115,111 @@ async function runProductionExample() {
   }
 }
 
+/**
+ * Example 3: A provider whose credentials and HTTP body are not apiKey/baseUrl.
+ * The gateway instance closes over Twilio-shaped account fields. The factory
+ * receives an unrelated username/password config and builds that vendor's client.
+ */
+class TwilioGateway implements IProviderGateway {
+  readonly type = "twilio";
+
+  constructor(
+    private readonly account: {
+      accountSid: string;
+      authToken: string;
+      from: string;
+    },
+  ) {}
+
+  async send(ctx: GatewaySendContext) {
+    console.log(
+      "[Twilio] account",
+      this.account.accountSid,
+      "metadata",
+      ctx.metadata,
+    );
+    return { success: true, messageId: "SM123" };
+  }
+
+  async checkBalance() {
+    return 0;
+  }
+}
+
+class OnnoRokomGateway implements IProviderGateway {
+  readonly type = "onnorokom";
+
+  constructor(
+    private readonly account: { userName: string; userPassword: string },
+  ) {}
+
+  async send(ctx: GatewaySendContext) {
+    console.log(
+      "[OnnoRokom] user",
+      this.account.userName,
+      "metadata",
+      ctx.metadata,
+    );
+    return { success: true, messageId: "ok-1" };
+  }
+
+  async checkBalance() {
+    return 0;
+  }
+}
+
+async function runCustomProviderExample() {
+  console.log("\n--- Running Custom Provider Example ---");
+
+  const sms = new SMSBridge({
+    providers: {
+      twilio: {
+        type: "twilio",
+        senderIds: ["+15551212"],
+        gateway: new TwilioGateway({
+          accountSid: "AC123",
+          authToken: "secret",
+          from: "+15551212",
+        }),
+      },
+      onnorokom: {
+        type: "onnorokom",
+        senderIds: ["BRAND"],
+        config: {
+          userName: "demo-user",
+          userPassword: "demo-password",
+        },
+      },
+    },
+    gateways: {
+      onnorokom: (entry) =>
+        new OnnoRokomGateway(
+          entry.config as { userName: string; userPassword: string },
+        ),
+    },
+    database: {
+      type: "memory",
+    },
+    routing: {
+      defaultStrategy: "priority_failover",
+    },
+  });
+
+  await sms.init();
+
+  const result = await sms.send({
+    recipient: "01700000000",
+    body: "Hello from a vendor-shaped gateway.",
+    routingHint: "twilio",
+    metadata: { campaign: "otp" },
+  });
+
+  console.log("Custom Provider Result:", result);
+}
+
 // Run the examples
 async function runAll() {
+  await runCustomProviderExample();
   await runZeroInfraExample();
   await runProductionExample();
 }
