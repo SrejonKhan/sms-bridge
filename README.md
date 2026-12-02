@@ -74,6 +74,7 @@ The server listens on port 8080. The first start prints the profile API key. Pas
 Reference: <https://srejonkhan.github.io/sms-bridge/>
 
 * [Library](https://srejonkhan.github.io/sms-bridge/library) for `SMSBridge.send()`
+* [Agents](https://srejonkhan.github.io/sms-bridge/agents) for a coding agent integrating this package
 * [Self-hosting](https://srejonkhan.github.io/sms-bridge/self-host) for the container and environment variables
 * [HTTP API](https://srejonkhan.github.io/sms-bridge/http-api) for every route on the server
 * [Better Auth](https://srejonkhan.github.io/sms-bridge/better-auth) for phone and two-factor OTP delivery

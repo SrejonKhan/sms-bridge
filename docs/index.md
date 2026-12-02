@@ -15,6 +15,8 @@ Self-hosting is the HTTP API. The library does not send requests to that API. A 
 
 [Better Auth](./better-auth.md) sends its phone-number and two-factor codes through either integration. Better Auth creates the code and checks it. sms-bridge delivers the SMS.
 
+A coding agent implementing either integration follows [Agents](./agents.md).
+
 ## Message processing
 
 The following sequence applies to both integrations.

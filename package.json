@@ -10,7 +10,8 @@
   },
   "files": [
     "src",
-    "dashboard/dist"
+    "dashboard/dist",
+    "AGENTS.md"
   ],
   "scripts": {
     "dev": "bun run --watch src/api/server.ts",
