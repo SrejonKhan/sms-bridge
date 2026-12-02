@@ -17,9 +17,6 @@ services:
   api:
     # Web Portal available at http://localhost:3000/portal
     image: ghcr.io/srejonkhan/sms-bridge:latest
-    build:
-      context: .
-      target: runtime
     restart: unless-stopped
     environment:
       - DB_PATH=/app/data/sms-bridge.db
@@ -44,9 +41,6 @@ services:
 
   worker:
     image: ghcr.io/srejonkhan/sms-bridge:latest
-    build:
-      context: .
-      target: runtime
     restart: unless-stopped
     environment:
       - DB_PATH=/app/data/sms-bridge.db
@@ -64,9 +58,6 @@ services:
 
   pulse:
     image: ghcr.io/srejonkhan/sms-bridge:latest
-    build:
-      context: .
-      target: runtime
     restart: unless-stopped
     environment:
       - DB_PATH=/app/data/sms-bridge.db
