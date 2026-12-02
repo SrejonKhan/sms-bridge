@@ -24,6 +24,8 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check --write .",
+    "docs": "bun --cwd docs run dev",
+    "docs:build": "bun --cwd docs run build",
     "start:api": "bun run dist/api/server.js",
     "start:worker": "bun run dist/worker/index.js",
     "start:pulse": "bun run dist/jobs/index.js"

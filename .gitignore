@@ -9,3 +9,6 @@ dashboard/dist/
 scratch/
 bun.lockb
 src/infra/db/migrations/
+docs/node_modules/
+docs/.vitepress/dist
+docs/.vitepress/cache
