@@ -1,41 +1,47 @@
-# Overview
+# sms-bridge
 
-sms-bridge accepts a message, chooses a provider, sends it, and keeps a record of what happened. Built-in providers are BulkSMSBd, GreenWeb, and a sandbox gateway.
+`sms-bridge` accepts an SMS message, selects a provider, delivers the message, and records the result. The built-in providers are BulkSMSBd, GreenWeb, and a sandbox provider that does not call a vendor.
 
-There are two ways to use it.
+## Integrations
 
-**Library.** A JavaScript or TypeScript application on [Bun](https://bun.sh) installs the package and calls `SMSBridge.send()`. That process can register a provider class for a vendor this repository does not ship.
+There are two integrations. An application uses one of them.
 
-**Self-host.** Run the container and call the HTTP API. This is the integration for every other language. Self-hosting is that API: the server accepts `POST /v1/sms/send`, and clients that are not the Bun library use those routes.
+| Integration | Use it when |
+| --- | --- |
+| [Library](./library.md) | The application runs on [Bun](https://bun.sh) and calls `SMSBridge.send()`. |
+| [Self-hosting](./self-host.md) | The application is not a Bun process. Run the HTTP server and call the [HTTP API](./http-api.md). |
 
-## Which guide
+Self-hosting is the HTTP API. The library does not send requests to that API. A provider class written in an application is visible only to the library process that constructed it. The server image loads the built-in providers. See [Custom providers](./providers.md).
 
-- [Library](./library.md) for a Bun application.
-- [Self-host](./self-host.md) to run the server. The [HTTP API](./http-api.md) is how clients talk to it.
-- [Custom providers](./providers.md) for a vendor you implement inside a Bun application. The image does not load that class.
-- [Contributing](./contributing.md) covers local setup, pull requests, and shipping a built-in provider in this repository.
+## Message processing
 
-## How a message moves
+The following sequence applies to both integrations.
 
-1. A caller hits `POST /v1/sms/send` with a profile API key, or calls `SMSBridge.send()`.
-2. The message is stored as `pending`, then `queued` when a queue is in use.
-3. Queued mode hands the job to a worker. Direct mode sends in the same call.
-4. Routing picks a candidate: priority and health, a weight, a number prefix, or a fixed provider.
-5. The gateway for that provider performs the vendor call. `metadata` on a library send is forwarded to that gateway and is not interpreted here.
-6. Success marks the message `sent` and raises that provider's health. Failure lowers health and tries the next candidate. If every candidate fails, the message is `failed` and a queued job is thrown so BullMQ can retry it.
+1. The caller sends `POST /v1/sms/send` with a profile API key, or calls `SMSBridge.send()`.
+2. The message is stored with status `pending`. When a queue is in use, the status becomes `queued`.
+3. Queued delivery runs in a worker. Direct delivery runs in the caller.
+4. Routing selects a provider. See [Routing](#routing).
+5. The provider gateway performs the vendor request. On a library send, `metadata` is passed to that gateway. sms-bridge does not interpret `metadata`.
+6. A successful send sets the status to `sent` and records a success for that provider. A failed send records a failure and selects the next candidate. When every candidate fails, the status is `failed`. A queued job is then thrown so that BullMQ can retry it.
 
-A profile is a tenant. It has an API key, a routing strategy, and the providers it may use.
+A profile is a tenant. It has an API key, a routing strategy, and the set of providers it may use.
 
 ## Routing
 
-`RoutingEngine` filters, then applies the profile strategy:
+The routing engine filters the candidates, then applies the profile strategy.
 
-1. Drop candidates that cannot satisfy a masked sender ID, when the request asks for one.
-2. Honor `routingHint` when it names an allowed provider.
-3. Apply the strategy:
-   - `rule_based` — first matching recipient prefix, then the rule marked `default`.
-   - `weighted_distribution` — random pick from configured weights.
-   - `fixed` — first remaining candidate.
-   - `priority_failover` and `health_aware` — highest `optimisticBalance * healthScore`. Health is the success ratio over the last 50 attempts. The `health_aware` block in the provider config records a window and failure threshold; the tracker does not read that block yet.
+1. When the request sets `isMasked` to `true`, candidates without a masked sender ID are removed.
+2. When `routingHint` names a remaining candidate by id, name, or type, that candidate is selected.
+3. Otherwise the strategy in the following table is applied.
 
-A failed send removes that candidate and asks the engine again.
+| Strategy | Selection |
+| --- | --- |
+| `rule_based` | The first rule whose `prefix` matches the start of the recipient. When none match, the rule that sets `default`. |
+| `weighted_distribution` | A random candidate, using the configured weights. |
+| `fixed` | The first remaining candidate. |
+| `priority_failover` | The candidate with the highest `optimisticBalance * healthScore`. |
+| `health_aware` | The same ordering as `priority_failover`. |
+
+Health is the ratio of successful attempts to total attempts over the last 50 attempts. A failed send removes that candidate and runs selection again.
+
+The `health_aware` configuration may include `window_size` and `fail_threshold`. The health tracker does not read those fields. The window is 50 attempts.

@@ -4,19 +4,21 @@ Published guide: https://srejonkhan.github.io/sms-bridge/contributing
 
 Repository: https://github.com/SrejonKhan/sms-bridge
 
-1. Fork and branch from `main`.
-2. `bun install` at the repository root. For UI work, `bun install` inside `dashboard/` as well.
-3. Keep the change on one path: library, API, worker, dashboard, or docs.
-4. Run `bun run check` before a pull request. Biome is the formatter and linter: 2-space indent, double quotes.
-5. Open the pull request against `main`. Say what changed and how you ran it.
+## Pull requests
 
-Leave these out of commits: real `configs.yaml` keys, `data/*.db`, and local tool state under `.puku/`.
+1. Fork the repository and branch from `main`.
+2. Run `bun install` at the repository root. For a change under `dashboard/`, run `bun install` in that directory as well.
+3. Limit the change to one area: the library, the HTTP API, the worker, the dashboard, or the docs.
+4. Run `bun run check` before opening the pull request. Biome formats and lints the tree. Indentation is two spaces. Strings use double quotes.
+5. Open the pull request against `main`. Describe the change and the commands used to verify it.
 
-Preview the docs with `bun run docs`. The site is built from `docs/` and published by `.github/workflows/docs.yml` on push to `main`. `.github/workflows/image.yml` publishes `ghcr.io/srejonkhan/sms-bridge` on the same branch.
+Do not commit real credentials, `data/*.db`, or the local tool state under `.puku/`.
 
-Enable Pages once in the repository: Settings, Pages, Build and deployment, Source: GitHub Actions. The workflow has nothing to deploy to until that source is selected.
+`bun run docs` serves the site locally. `.github/workflows/docs.yml` publishes it on push to `main`. `.github/workflows/image.yml` publishes `ghcr.io/srejonkhan/sms-bridge` on the same branch.
 
-## Layout
+GitHub Pages has to be set to Settings → Pages → Build and deployment → Source: GitHub Actions before the docs workflow has a target.
+
+## Repository layout
 
 ```text
 src/
@@ -24,28 +26,30 @@ src/
   adapters/
     providers/     BulkSMSBd, GreenWeb, sandbox
     infra/         SQLite, BullMQ, Redis, Prometheus
-  api/             Hono routes, controllers, profile auth
+  api/             Hono routes, controllers, profile authentication
   worker/          BullMQ consumer
-  jobs/            balance sync (pulse)
+  jobs/            balance sync
   dashboard/       mounts the prebuilt React UI
   client.ts        SMSBridge
   container.ts     composition root
-docs/              this site
+docs/              the documentation site
 ```
 
-Domain code talks to ports. SQLite, Redis, HTTP, and each SMS vendor are adapters. `createContainer()` wires them.
+Domain code depends on ports. SQLite, Redis, HTTP, and each SMS vendor are adapters. `createContainer()` constructs them.
+
+A local checkout reads provider credentials from the environment variables on the self-hosting page, and from `./configs.yaml` when that file exists. Copy `configs.example.yaml` to `configs.yaml`. A value written as `${NAME}` is replaced with the environment variable `NAME`.
 
 ## Add a built-in provider
 
-Do this when the vendor should work on the stock server from `SMS_CONFIG` or `configs.yaml`, with no application code. A provider that only your app should know about is registered on `SMSBridge` in that app. See the custom providers page in the docs.
+Add a provider in this repository when the self-hosted server has to deliver through that vendor with no application code. A provider that only one application should know about is registered on `SMSBridge` in that application. See the custom providers page.
 
-1. Implement `IProviderGateway` (`send(ctx)`, `checkBalance`) in `src/adapters/providers/`.
+1. Implement `IProviderGateway` (`send(ctx)` and `checkBalance()`) in `src/adapters/providers/`.
 2. Add a `case` for the type string in `ProviderGatewayFactory`.
-3. Extend the provider column enum in `src/infra/db/schema.ts` when the standalone server stores that type.
-4. Document the base URL and credential fields in `configs.example.yaml`.
+3. Extend the provider `type` enum in `src/infra/db/schema.ts` when the server stores that type.
+4. Document the environment variables on the self-hosting page, and the YAML fields in `configs.example.yaml`.
 
-Routing, retries, and the dashboard stay as they are. They only see the port.
+Routing, retries, and the dashboard call the port. They do not call the vendor.
 
 ## Dashboard
 
-The UI is a Vite and React app in `dashboard/`. `bun run dev` at the root serves `dashboard/dist` at `/portal`. While changing the UI, run the Vite dev server in `dashboard/` so it proxies API calls. Ship UI changes with `bun run build:dashboard` so `dashboard/dist` matches the source.
+The UI is a Vite and React application in `dashboard/`. `bun run dev` at the repository root serves `dashboard/dist` at `/portal`. While changing the UI, run the Vite dev server in `dashboard/` so that it proxies API requests. Publish a UI change with `bun run build:dashboard`, so that `dashboard/dist` matches the source.

@@ -1,8 +1,10 @@
 # Library
 
-Use the library when the application is JavaScript or TypeScript on [Bun](https://bun.sh). Any other language [self-hosts](./self-host.md) the server and calls the [HTTP API](./http-api.md).
+The library embeds sms-bridge in a [Bun](https://bun.sh) process. The application calls `SMSBridge.send()`. It does not call the [HTTP API](./http-api.md).
 
-The process that imports this package has to be Bun: SQLite is `bun:sqlite`, and the dashboard reads files with `Bun.file`. npm, pnpm, and yarn only install it. They do not run it.
+An application that is not a Bun process [self-hosts](./self-host.md) the server and calls the HTTP API. npm, pnpm, and yarn can install this package. They cannot execute it. The importing process has to be Bun, because SQLite is `bun:sqlite` and the dashboard reads files with `Bun.file`.
+
+## Installation
 
 ::: code-group
 
@@ -24,24 +26,60 @@ bun add sms-bridge
 
 :::
 
-| Import | Export |
+| Module | Exports |
 | --- | --- |
-| `sms-bridge` | `SMSBridge`, domain types, ports, and the built-in adapters |
-| `sms-bridge/dashboard` | `createDashboard()` — a Hono app with the UI and its API |
+| `sms-bridge` | `SMSBridge`, `createDashboard`, domain types, ports, and the built-in adapters. |
+| `sms-bridge/dashboard` | `createDashboard`. |
 
-There are two send modes.
+The examples below are also in `examples/library-usage.ts` and `examples/dashboard-usage.ts`.
 
-**Direct.** No Redis. `send()` waits for the provider and returns `sent` or `failed`. The database can be `:memory:` or a SQLite file.
+## new SMSBridge(options)
 
-**Queued.** Set `redis.url` and `redis.useQueue: true`. `send()` returns `queued`. Call `startWorker()` on that same instance so the worker uses the gateways you registered. `bun run worker` inside this repository only loads built-in providers from `configs.yaml`.
+* `options` `<Object>`
+  * `providers` `<Object>` Required. A map of provider id to a provider entry.
+  * `database` `<Object>` Optional.
+    * `type` `<string>` `memory`, `sqlite`, or `custom`. Default: `memory` when `database` is omitted from a library configuration. The self-hosted server uses SQLite.
+    * `path` `<string>` SQLite file. Used when `type` is `sqlite`.
+    * `repositories` `<Object>` Repository implementations. Used when `type` is `custom`. See [Custom database](#custom-database).
+  * `redis` `<Object>` Optional. When omitted, balance and health are kept in memory and `send()` delivers directly.
+    * `url` `<string>` Redis connection string.
+    * `useQueue` `<boolean>` When `true`, and `url` is set, `send()` enqueues the message and returns `queued`.
+  * `routing` `<Object>` Optional.
+    * `defaultStrategy` `<string>` `priority_failover`, `weighted_distribution`, `health_aware`, `rule_based`, or `fixed`.
+    * `weightedWeights` `<Object>` Map of provider id to a number.
+    * `rules` `<Array>` Objects `{ prefix: string, provider: string }`.
+  * `gateways` `<Object>` Optional. Map of provider type to a factory `(entry) => gateway`. See [Custom providers](./providers.md).
 
-`startWorker()` throws when `redis.url` is missing. It returns the BullMQ worker. Call `worker.close()` on shutdown.
+A provider entry:
 
-`getContainer()` returns the wired repositories and `providerRegistry`.
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | string | `bulksmsbd`, `greenweb`, `sandbox`, or a custom type. Defaults to the provider id. |
+| `apiKey` | string | Required for `bulksmsbd` and `greenweb`. |
+| `apiSecret` | string | Passed to BulkSMSBd when set. |
+| `baseUrl` | string | Vendor base URL. BulkSMSBd defaults to `https://api.bulksmsbd.com/v1`. GreenWeb defaults to `https://api.greenweb.com.bd/api.php`. |
+| `senderIds` | string[] | Sender IDs for this provider. |
+| `gateway` | object | A constructed `IProviderGateway`. When set, `apiKey` and `baseUrl` are not required. |
+| `config` | any | Opaque value passed to a factory in `gateways`. |
 
-Longer copies of the samples below are in `examples/library-usage.ts` and `examples/dashboard-usage.ts`.
+`sms.init()` builds the container. Call it once before `send()`, `migrate()`, `startWorker()`, or `getContainer()`.
 
-## Direct send
+## sms.send(message)
+
+* `message` `<Object>`
+  * `recipient` `<string>`
+  * `body` `<string>`
+  * `priority` `<string>` `low`, `normal`, `high`, or `critical`. Default: `normal`.
+  * `profileId` `<string>` Profile id. Default: `"default"`.
+  * `routingHint` `<string>` Provider id, name, or type.
+  * `isMasked` `<boolean>` When `true`, only a masked sender ID can be selected. Default: `false`.
+  * `metadata` `<Object>` Forwarded to `gateway.send`. Stored on the queue job. Not written to SQLite.
+
+Returns `<Promise<Object>>`. In direct mode the object is the provider result: `success`, and `messageId`, `error`, `providerId`, `providerName`, and `routingStrategy` when the attempt produced them. In queued mode the object is `{ success: true, messageId, status: "queued" }`.
+
+### Direct delivery
+
+`send()` waits for the provider. No Redis connection is required. The database may be `:memory:` or a SQLite file.
 
 ```ts
 import { SMSBridge } from "sms-bridge";
@@ -68,17 +106,17 @@ const result = await sms.send({
 });
 ```
 
-`routing.defaultStrategy` is `priority_failover`, `weighted_distribution`, `health_aware`, `rule_based`, or `fixed`. `routing.weightedWeights` maps a provider id to a number. `routing.rules` is `{ prefix, provider }[]`.
+### Queued delivery
 
-`bulksmsbd` and `greenweb` take `apiKey`, optional `apiSecret`, and optional `baseUrl` (each has a default). `sandbox` accepts the same fields and does not call a vendor. Another vendor uses `gateway` or `config`. That registration is documented in [Custom providers](./providers.md).
+Set `redis.url` and `redis.useQueue` to `true`. `send()` returns after the job is enqueued. `startWorker()` has to run in the same process, because the worker uses the providers registered on that instance. A `bun run worker` process in this repository loads only the built-in providers from the environment and from `configs.yaml`.
 
-## Queued send
+`startWorker()` throws `SMSBridge.startWorker() requires redis.url` when `redis.url` is not set. It returns the BullMQ `Worker`. Call `worker.close()` before the process exits.
 
 ```ts
 const sms = new SMSBridge({
   providers: {
     bulksmsbd: {
-      apiKey: process.env.BULKSMSBD_KEY!,
+      apiKey: process.env.BULKSMSBD_API_KEY ?? "",
       senderIds: ["BRAND_NAME"],
     },
   },
@@ -98,19 +136,28 @@ const result = await sms.send({
 // { success: true, messageId, status: "queued" }
 ```
 
-`metadata` is stored on the job and passed to `gateway.send` when the job runs. It is not written to SQLite.
+`sms.migrate()` applies the SQL files in the package directory `src/infra/db/migrations`. In this repository those files are gitignored. A checkout applies the schema with `bunx drizzle-kit push`.
 
-`sms.migrate()` applies the SQL files under the package's `src/infra/db/migrations` directory. In this repository those files are gitignored, so a checkout uses `bunx drizzle-kit push` instead. See [Self-host](./self-host.md).
+`getContainer()` returns the repositories and `providerRegistry` after `init()`.
 
 ## Dashboard
 
-The UI uses hash routing and relative URLs, so you can mount it at any path.
+`createDashboard(sms)` returns a Hono application. The UI uses hash routing and relative asset URLs, so it can be mounted at any path.
 
 ```ts
 import { Hono } from "hono";
 import { createDashboard, SMSBridge } from "sms-bridge";
 
-const sms = new SMSBridge({ /* same config */ });
+const sms = new SMSBridge({
+  providers: {
+    sandbox: {
+      type: "sandbox",
+      apiKey: "sandbox",
+      senderIds: ["SANDBOX"],
+    },
+  },
+  database: { type: "memory" },
+});
 await sms.init();
 
 const app = new Hono();
@@ -119,11 +166,11 @@ app.route("/admin/sms", createDashboard(sms));
 Bun.serve({ port: 4000, fetch: app.fetch });
 ```
 
-`prepublishOnly` builds the dashboard into `dashboard/dist`. A git dependency on this repository needs that build before the UI is present.
+`prepublishOnly` builds the UI into `dashboard/dist`. A dependency on the git repository needs that build before the UI files exist.
 
-## Your own database
+## Custom database
 
-`database.type: "custom"` skips SQLite. Pass repository objects that match the ports in `src/core/ports/repositories.ts`:
+Set `database.type` to `"custom"` to skip SQLite. The objects in `database.repositories` implement the ports in `src/core/ports/repositories.ts`.
 
 ```ts
 database: {
@@ -137,4 +184,4 @@ database: {
 }
 ```
 
-The registry still needs `providerConfig.findEnabledOrderedByPriority()` (and `upsert` during init) so it can list the providers you configured. `profile.findById` may return null. Routing then uses every enabled provider on the config.
+`providerConfig.upsert` is called during `init()`. `providerConfig.findEnabledOrderedByPriority()` supplies the candidate list when a profile has no linked providers. `profile.findById` may return null. Routing then uses every enabled provider in the configuration.

@@ -1,4 +1,7 @@
-import { resolveDbPath } from "../provider-config.loader.js";
+import {
+  resolveDbPath,
+  resolveRoutingStrategy,
+} from "../provider-config.loader.js";
 import { db, initializeDatabase } from "./connection.js";
 import { profiles } from "./schema.js";
 
@@ -15,6 +18,7 @@ async function seed() {
     .values({
       name: "Default Profile",
       apiKey: generateApiKey(),
+      routingStrategy: resolveRoutingStrategy(),
     })
     .returning()
     .get();

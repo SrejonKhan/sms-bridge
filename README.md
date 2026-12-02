@@ -1,19 +1,19 @@
 # sms-bridge
 
-SMS gateway for applications that send through more than one provider. It accepts a message, chooses a provider, sends it, retries on failure, and keeps a record of what happened.
+`sms-bridge` accepts an SMS message, selects a provider, delivers the message, and records the result.
 
-Two ways:
+There are two integrations:
 
-- **Library.** JavaScript or TypeScript on [Bun](https://bun.sh). Install the package and call `SMSBridge.send()`.
-- **Self-host.** Run the HTTP API for every other language. Pull `ghcr.io/srejonkhan/sms-bridge`, mount a config file, and call `POST /v1/sms/send`.
+* **Library.** A [Bun](https://bun.sh) application calls `SMSBridge.send()`.
+* **Self-hosting.** Every other application runs the HTTP server and calls `POST /v1/sms/send`. Configuration is environment variables, usually supplied from a `.env` file next to the Compose file.
 
-## Docs
+## Documentation
 
-The guide lives in [`docs/`](docs/index.md). GitHub Pages publishes it at <https://srejonkhan.github.io/sms-bridge/>. `bun run docs` previews the site locally.
+The guide is in [`docs/`](docs/index.md). GitHub Pages publishes it at <https://srejonkhan.github.io/sms-bridge/>. `bun run docs` serves it locally.
 
 | Guide | |
 | --- | --- |
-| Self-host | [docs/self-host.md](docs/self-host.md) |
+| Self-hosting | [docs/self-host.md](docs/self-host.md) |
 | HTTP API | [docs/http-api.md](docs/http-api.md) |
 | Library | [docs/library.md](docs/library.md) |
 | Custom providers | [docs/providers.md](docs/providers.md) |

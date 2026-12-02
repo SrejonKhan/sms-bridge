@@ -1,7 +1,6 @@
-# Optional on a self-hosted server. See the self-host guide.
-# port: 8080
-# redis_url: redis://redis:6379
-# db_path: /app/data/sms-bridge.db
+# Copy to configs.yaml to run a local checkout.
+# ${NAME} is replaced with that environment variable.
+# The container reads BULKSMSBD_* and GREENWEB_* and does not need this file.
 
 providers:
   bulksmsbd:

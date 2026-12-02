@@ -1,6 +1,10 @@
 # Custom providers
 
-A vendor does not have to look like BulkSMSBd. One account is an account SID and an auth token. Another is a username, a password, and a route. Those fields stay in your class. sms-bridge routes, records the attempt, and calls a small port.
+A provider is an object that implements `IProviderGateway`. The credential shape and the HTTP request belong to that object. sms-bridge selects a provider, records the attempt, and calls `send()`.
+
+Custom providers are a [library](./library.md) feature. The self-hosted server does not load a class that exists only in an application. See [Run a custom provider](#run-a-custom-provider).
+
+## Interface
 
 ```ts
 interface GatewaySendContext {
@@ -17,13 +21,13 @@ interface IProviderGateway {
 }
 ```
 
-`SendResult` is `{ success, messageId?, error? }`. Parse the vendor response inside `send` and return that shape. Put per-message vendor fields in `metadata`. The bridge does not read them.
+`SendResult` is `{ success: boolean, messageId?: string, error?: string }`. `send()` parses the vendor response and returns that object. Fields that belong only to the vendor are placed in `metadata`. sms-bridge does not read them.
 
-`send` on the library forwards `metadata`. In queued mode the same object rides on the BullMQ job and is delivered when the worker runs. The self-hosted [HTTP API](./http-api.md) does not accept `metadata`.
+The library copies `metadata` onto the BullMQ job when delivery is queued, and passes it to `send()` when the job runs. The [HTTP API](./http-api.md) does not accept `metadata`.
 
 ## Register an instance
 
-Construct the client with the vendor's own constructor and pass it as `gateway`. `apiKey` and `baseUrl` are not required for this entry.
+Set `gateway` to a constructed object. `apiKey` and `baseUrl` are not required for that entry.
 
 ```ts
 import {
@@ -45,8 +49,7 @@ class TwilioGateway implements IProviderGateway {
 
   async send(ctx: GatewaySendContext) {
     // POST /2010-04-01/Accounts/{AccountSid}/Messages.json
-    // Use this.account and ctx.metadata. ctx.senderId is the sender id
-    // chosen for this provider.
+    // Read this.account, ctx.recipient, ctx.body, ctx.senderId, and ctx.metadata.
     return { success: true, messageId: "SM123" };
   }
 
@@ -61,8 +64,8 @@ const sms = new SMSBridge({
       type: "twilio",
       senderIds: ["+15551212"],
       gateway: new TwilioGateway({
-        accountSid: process.env.TWILIO_ACCOUNT_SID!,
-        authToken: process.env.TWILIO_AUTH_TOKEN!,
+        accountSid: process.env.TWILIO_ACCOUNT_SID ?? "",
+        authToken: process.env.TWILIO_AUTH_TOKEN ?? "",
         from: "+15551212",
       }),
     },
@@ -79,9 +82,9 @@ await sms.send({
 });
 ```
 
-## Register with a factory
+## Register a factory
 
-Use `config` when several accounts share one class. `config` is stored and passed through unchanged. The factory is keyed by **type** and called once per provider id, with `{ id, type, senderIds, config }`.
+Use `config` when one class serves more than one account. `config` is not inspected. `gateways` maps a provider type to `(entry) => gateway`. The factory is called once for each provider id. `entry` is `{ id, type, senderIds, config }`.
 
 ```ts
 class OnnoRokomGateway implements IProviderGateway {
@@ -91,8 +94,7 @@ class OnnoRokomGateway implements IProviderGateway {
     private readonly account: { userName: string; userPassword: string },
   ) {}
 
-  async send(ctx: GatewaySendContext) {
-    // Build that vendor's query string from this.account and ctx.metadata.
+  async send(_ctx: GatewaySendContext) {
     return { success: true, messageId: "ok-1" };
   }
 
@@ -107,8 +109,8 @@ const sms = new SMSBridge({
       type: "onnorokom",
       senderIds: ["BRAND"],
       config: {
-        userName: process.env.OR_USER!,
-        userPassword: process.env.OR_PASSWORD!,
+        userName: process.env.OR_USER ?? "",
+        userPassword: process.env.OR_PASSWORD ?? "",
       },
     },
   },
@@ -122,25 +124,27 @@ const sms = new SMSBridge({
 });
 ```
 
-Resolution for each provider id:
+## Resolution
 
-1. `gateway` is set. That instance is used.
-2. `gateways[type]` is set. The factory is called with the raw `config`.
-3. The type is `bulksmsbd`, `greenweb`, or `sandbox`. The built-in factory runs. `bulksmsbd` and `greenweb` require `apiKey`. `baseUrl` defaults when omitted.
-4. Anything else throws `Unknown provider type` during `init()`.
+For each provider id, during `init()`:
 
-A factory for a built-in type replaces that built-in.
+1. When `gateway` is set, that instance is used.
+2. Otherwise, when `gateways[type]` is set, the factory is called with `config`.
+3. Otherwise, when `type` is `bulksmsbd`, `greenweb`, or `sandbox`, the built-in factory is used. `bulksmsbd` and `greenweb` require `apiKey`. `baseUrl` uses the default documented in [Library](./library.md) when it is omitted.
+4. Otherwise, `init()` throws `Unknown provider type: <type> (provider "<id>")`.
 
-`routingHint` on `send()` selects a provider by id, name, or type when that provider is in the candidate list. `senderIds` supplies the sender id passed to `send` when the profile does not override it.
+A factory whose key is `bulksmsbd`, `greenweb`, or `sandbox` replaces that built-in for every entry of that type.
 
-## Run your provider as a service
+`routingHint` on `send()` selects a candidate whose id, name, or type is equal to the hint. `senderIds` is the sender ID passed to `send()` when the profile does not set one.
 
-`bun run dev`, `bun run worker`, and the Docker image call `createContainer()` with no library config. They cannot see a class that exists only in your application.
+## Run a custom provider
 
-Start the bridge in your process, call `startWorker()` when sends are queued, and expose whatever HTTP route should call `sms.send()`. Mount the dashboard with `createDashboard(sms)` if you want the UI. [Library](./library.md) shows both calls.
+`bun run dev`, `bun run worker`, and the container call `createContainer()` with no library configuration. A class that is not part of this repository is not constructed.
 
-To make the vendor available on the stock server from `SMS_CONFIG` or `configs.yaml`, add it in this repository. The steps are in [Contributing](./contributing.md).
+Construct `SMSBridge` in the application process, call `startWorker()` when `redis.useQueue` is `true`, and expose the HTTP route that should call `sms.send()`. Mount the UI with `createDashboard(sms)`. Both calls are shown in [Library](./library.md).
 
-## Balance sync
+A provider that has to be available from the server image is added in this repository. The steps are in [Contributing](./contributing.md). The server then reads that provider from environment variables or from `configs.yaml`.
 
-`bun run pulse` asks each active built-in gateway for `checkBalance()` and writes the result to SQLite and Redis. It does not construct gateways registered only on an `SMSBridge` instance. Call `checkBalance()` on the instance you constructed when you need that vendor's balance.
+## Balance
+
+`bun run pulse` calls `checkBalance()` on each active built-in gateway and writes the number to SQLite and Redis. It does not construct gateways that were registered on an `SMSBridge` instance. Call `checkBalance()` on the instance the application constructed.
