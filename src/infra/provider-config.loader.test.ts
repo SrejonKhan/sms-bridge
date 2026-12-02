@@ -10,6 +10,9 @@ afterEach(() => {
 
 test("SMS_CONFIG supplies providers without a config file", () => {
   process.env.SMS_CONFIG = `
+port: 8080
+redis_url: redis://redis:6379
+db_path: /app/data/sms-bridge.db
 providers:
   bulksmsbd:
     api_key: key-1
@@ -20,6 +23,9 @@ providers:
 
   const config = loadProviderCredentials("/no/such/configs.yaml");
 
+  expect(config.port).toBe(8080);
+  expect(config.redis_url).toBe("redis://redis:6379");
+  expect(config.db_path).toBe("/app/data/sms-bridge.db");
   expect(config.providers.bulksmsbd.api_key).toBe("key-1");
   expect(config.providers.bulksmsbd.sender_ids).toEqual(["SENDER"]);
 });

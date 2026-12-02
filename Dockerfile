@@ -27,6 +27,7 @@ COPY --from=build /app/dashboard/dist ./dashboard/dist
 RUN chmod +x /app/docker/entrypoint.sh /app/docker/init-db.sh
 ENV NODE_ENV=production
 ENV DB_PATH=/app/data/sms-bridge.db
-EXPOSE 3000
+ENV PORT=8080
+EXPOSE 8080
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
 CMD ["bun", "run", "src/api/server.ts"]

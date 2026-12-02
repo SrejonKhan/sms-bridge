@@ -1,8 +1,9 @@
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { db, sqlite, initializeDatabase } from "./connection.js";
+import { resolveDbPath } from "../provider-config.loader.js";
+import { db, initializeDatabase, sqlite } from "./connection.js";
 
 async function runMigrations() {
-  await initializeDatabase();
+  await initializeDatabase(resolveDbPath());
   console.log("Running migrations...");
   migrate(db, { migrationsFolder: "./src/infra/db/migrations" });
   console.log("Migrations complete.");

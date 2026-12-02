@@ -1,10 +1,10 @@
 # HTTP API
 
-Profile routes require `Authorization: Bearer <profile api key>`. The first container start prints that key. See [Self-host](./self-host.md).
+This is the interface of a self-hosted sms-bridge. Running the server and calling this API are the same choice: clients outside a Bun application use these routes, and a Bun application that embeds the [library](./library.md) calls `SMSBridge.send()` instead.
 
-Any HTTP client can send. There is no Python package in this repository yet.
+Start the server with the [self-host](./self-host.md) Compose file. It listens on the `port` in `sms-bridge.yaml` (8080 in the example). The first start prints a profile API key. Profile routes require `Authorization: Bearer <profile api key>`.
 
-`metadata` from the [library](./library.md) is not a field on these routes. Vendor-specific per-message data is only available when your process calls `SMSBridge.send()`.
+`metadata` on a library `send()` is not a field on these routes. Vendor-specific per-message data is only available when your process calls `SMSBridge.send()`.
 
 ## `POST /v1/sms/send`
 

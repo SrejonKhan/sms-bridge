@@ -1,15 +1,18 @@
 # Overview
 
-sms-bridge accepts a message, chooses a provider, sends it, and keeps a record of what happened. Built-in providers are BulkSMSBd, GreenWeb, and a sandbox gateway. You can register another vendor from your own application.
+sms-bridge accepts a message, chooses a provider, sends it, and keeps a record of what happened. Built-in providers are BulkSMSBd, GreenWeb, and a sandbox gateway.
 
-Runtime is [Bun](https://bun.sh). SQLite goes through `bun:sqlite`. The HTTP server uses `Bun.serve`. Redis and BullMQ are used when sends are queued.
+There are two ways to use it.
+
+**Library.** A JavaScript or TypeScript application on [Bun](https://bun.sh) installs the package and calls `SMSBridge.send()`. That process can register a provider class for a vendor this repository does not ship.
+
+**Self-host.** Run the container and call the HTTP API. This is the integration for every other language. Self-hosting is that API: the server accepts `POST /v1/sms/send`, and clients that are not the Bun library use those routes.
 
 ## Which guide
 
-- [Self-host](./self-host.md) by pulling `ghcr.io/srejonkhan/sms-bridge` and setting providers in your Compose file. The image sends through BulkSMSBd, GreenWeb, and sandbox.
-- [Library](./library.md) embeds `SMSBridge` in your process. `send()` can return immediately (`queued`) or wait for the provider (`sent` or `failed`).
-- [Custom providers](./providers.md) is how a vendor with its own credentials and HTTP shape gets registered.
-- [HTTP API](./http-api.md) is the contract for any language that is not calling the package directly.
+- [Library](./library.md) for a Bun application.
+- [Self-host](./self-host.md) to run the server. The [HTTP API](./http-api.md) is how clients talk to it.
+- [Custom providers](./providers.md) for a vendor you implement inside a Bun application. The image does not load that class.
 - [Contributing](./contributing.md) covers local setup, pull requests, and shipping a built-in provider in this repository.
 
 ## How a message moves

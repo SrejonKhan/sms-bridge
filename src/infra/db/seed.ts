@@ -1,3 +1,4 @@
+import { resolveDbPath } from "../provider-config.loader.js";
 import { db, initializeDatabase } from "./connection.js";
 import { profiles } from "./schema.js";
 
@@ -6,7 +7,7 @@ function generateApiKey(): string {
 }
 
 async function seed() {
-  await initializeDatabase();
+  await initializeDatabase(resolveDbPath());
   console.log("Seeding database...");
 
   const profile = db

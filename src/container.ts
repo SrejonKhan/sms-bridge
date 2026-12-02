@@ -126,6 +126,8 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
   let healthTracker: IHealthTracker;
   let queueService: IQueueService;
   let redisClient: Redis | undefined;
+  let redisUrl = dotenvConfig.REDIS_URL;
+  let listenPort = dotenvConfig.PORT;
 
   let fullConfig: BridgeConfig;
 
@@ -211,7 +213,8 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
 
     // C. Setup Cache & Queue
     if (libConfig.redis?.url) {
-      redisClient = createRedisClient(libConfig.redis.url);
+      redisUrl = libConfig.redis.url;
+      redisClient = createRedisClient(redisUrl);
       balanceCache = new RedisBalanceCache(redisClient);
       healthTracker = new RedisHealthTracker(redisClient);
       queueService = new BullMqQueueService(redisClient);
@@ -221,20 +224,25 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
       queueService = new InMemoryQueueService();
     }
   } else {
-    // STANDALONE / CLI MODE (Fallback to existing behavior)
-    await initializeDatabase(dotenvConfig.DB_PATH || "./data/sms-bridge.db");
+    // Standalone server. The config file supplies providers and runtime settings.
+    const loaded = loadProviderCredentials();
+    fullConfig = loaded;
+    const dbPath =
+      loaded.db_path || dotenvConfig.DB_PATH || "./data/sms-bridge.db";
+    redisUrl = loaded.redis_url || dotenvConfig.REDIS_URL;
+    listenPort = loaded.port || dotenvConfig.PORT;
+
+    await initializeDatabase(dbPath);
 
     messageRepo = new SQLiteMessageRepository();
     providerRepo = new SQLiteProviderRepository();
     providerConfigRepo = new SQLiteProviderConfigRepository();
     profileRepo = new SQLiteProfileRepository();
 
-    redisClient = createRedisClient(dotenvConfig.REDIS_URL);
+    redisClient = createRedisClient(redisUrl);
     balanceCache = new RedisBalanceCache(redisClient);
     healthTracker = new RedisHealthTracker(redisClient);
     queueService = new BullMqQueueService(redisClient);
-
-    fullConfig = loadProviderCredentials();
   }
 
   const metrics = new PrometheusMetricsService();
@@ -313,6 +321,8 @@ export async function createContainer(libConfig?: SMSBridgeConfig) {
     retryEngine,
     gateways,
     redisClient,
+    redisUrl,
+    port: listenPort,
     providerRegistry,
     sandboxController,
   };

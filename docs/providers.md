@@ -19,7 +19,7 @@ interface IProviderGateway {
 
 `SendResult` is `{ success, messageId?, error? }`. Parse the vendor response inside `send` and return that shape. Put per-message vendor fields in `metadata`. The bridge does not read them.
 
-`send` on the library forwards `metadata`. In queued mode the same object rides on the BullMQ job and is delivered when the worker runs. `POST /v1/sms/send` does not accept `metadata`. See [HTTP API](./http-api.md).
+`send` on the library forwards `metadata`. In queued mode the same object rides on the BullMQ job and is delivered when the worker runs. The self-hosted [HTTP API](./http-api.md) does not accept `metadata`.
 
 ## Register an instance
 

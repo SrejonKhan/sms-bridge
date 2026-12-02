@@ -1,6 +1,8 @@
 # Library
 
-Install the package with the manager you already use. The process that imports it has to be [Bun](https://bun.sh): SQLite is `bun:sqlite`, and the dashboard reads files with `Bun.file`. npm, pnpm, and yarn only install it. They do not run it.
+Use the library when the application is JavaScript or TypeScript on [Bun](https://bun.sh). Any other language [self-hosts](./self-host.md) the server and calls the [HTTP API](./http-api.md).
+
+The process that imports this package has to be Bun: SQLite is `bun:sqlite`, and the dashboard reads files with `Bun.file`. npm, pnpm, and yarn only install it. They do not run it.
 
 ::: code-group
 

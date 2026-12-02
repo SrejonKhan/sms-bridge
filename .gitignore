@@ -12,3 +12,4 @@ src/infra/db/migrations/
 docs/node_modules/
 docs/.vitepress/dist
 docs/.vitepress/cache
+sms-bridge.yaml

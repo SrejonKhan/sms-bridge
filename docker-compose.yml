@@ -9,24 +9,9 @@ services:
     image: ghcr.io/srejonkhan/sms-bridge:latest
     restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      REDIS_URL: redis://redis:6379
-      SMS_CONFIG: |
-        providers:
-          bulksmsbd:
-            api_key: "replace-me"
-            sender_ids:
-              - "SENDER"
-            base_url: "https://api.bulksmsbd.com/v1"
-          greenweb:
-            api_key: "replace-me"
-            sender_ids:
-              - "SENDER"
-            base_url: "https://api.greenweb.com.bd/api.php"
-        routing:
-          priority_failover: {}
+      - "8080:8080"
     volumes:
+      - ./sms-bridge.yaml:/app/config/configs.yaml:ro
       - sms-data:/app/data
     depends_on:
       - redis

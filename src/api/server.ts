@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { logger } from "hono/logger";
-import { config } from "../config/index.js";
 import { createContainer, createRedisClient } from "../container.js";
 import { GatewayError } from "../core/errors.js";
 import { createDashboard } from "../dashboard/index.js";
@@ -13,7 +12,7 @@ import { createSmsRoutes } from "./routes/sms.routes.js";
 const container = await createContainer();
 
 // Start Worker in the same process for development convenience
-const workerRedis = createRedisClient(config.REDIS_URL);
+const workerRedis = createRedisClient(container.redisUrl);
 createSmsWorker({
   messageRepo: container.messageRepo,
   providerRegistry: container.providerRegistry,
@@ -68,7 +67,7 @@ app.onError((err, c) => {
   return c.json({ error: "Gateway Error", code: "INTERNAL_ERROR" }, 500);
 });
 
-const port = parseInt(process.env.PORT || "3000", 10);
+const port = container.port;
 
 function isPortInUse(err: unknown): boolean {
   if (err instanceof Error) {

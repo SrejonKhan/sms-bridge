@@ -39,6 +39,9 @@ const RoutingConfigSchema = z.object({
 });
 
 const YamlSchema = z.object({
+  port: z.number().int().positive().optional(),
+  redis_url: z.string().min(1).optional(),
+  db_path: z.string().min(1).optional(),
   providers: ProviderCredentialsSchema,
   routing: RoutingConfigSchema.optional(),
 });
@@ -85,7 +88,7 @@ export function loadProviderCredentials(
 
   if (!resolvedPath) {
     throw new Error(
-      "Set SMS_CONFIG, or mount a provider file at /app/config/configs.yaml. Refusing to start.",
+      "Provider configuration was not found. Mount a file at /app/config/configs.yaml.",
     );
   }
 
@@ -102,5 +105,22 @@ export function loadProviderCredentials(
     throw new Error(
       `Failed to parse provider configuration at ${resolvedPath}: ${error}`,
     );
+  }
+}
+
+/** Database path from the config file, then `DB_PATH`, then the local default. */
+export function resolveDbPath(
+  fallback = process.env.DB_PATH || "./data/sms-bridge.db",
+): string {
+  try {
+    return loadProviderCredentials().db_path || fallback;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("Provider configuration was not found")
+    ) {
+      return fallback;
+    }
+    throw error;
   }
 }

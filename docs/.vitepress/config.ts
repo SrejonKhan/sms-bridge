@@ -3,7 +3,7 @@ import { defineConfig } from "vitepress";
 export default defineConfig({
   title: "sms-bridge",
   description:
-    "SMS gateway you can self-host or embed. Route across providers, including ones you implement.",
+    "SMS gateway. Self-host the HTTP API, or embed the library in a Bun application.",
   base: "/sms-bridge/",
   cleanUrls: true,
   lastUpdated: true,
@@ -12,17 +12,19 @@ export default defineConfig({
       { text: "Self-host", link: "/self-host" },
       { text: "Library", link: "/library" },
       { text: "Providers", link: "/providers" },
-      { text: "HTTP API", link: "/http-api" },
     ],
     sidebar: [
       {
         text: "Guide",
         items: [
           { text: "Overview", link: "/" },
-          { text: "Self-host", link: "/self-host" },
+          {
+            text: "Self-host",
+            link: "/self-host",
+            items: [{ text: "HTTP API", link: "/http-api" }],
+          },
           { text: "Library", link: "/library" },
           { text: "Custom providers", link: "/providers" },
-          { text: "HTTP API", link: "/http-api" },
           { text: "Contributing", link: "/contributing" },
         ],
       },

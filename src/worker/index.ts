@@ -1,10 +1,9 @@
-import { config } from "../config/index.js";
 import { createContainer, createRedisClient } from "../container.js";
 import { createSmsWorker } from "./sms.worker.js";
 
 async function main() {
   const container = await createContainer();
-  const workerRedis = createRedisClient(config.REDIS_URL);
+  const workerRedis = createRedisClient(container.redisUrl);
   const worker = createSmsWorker({
     messageRepo: container.messageRepo,
     providerRegistry: container.providerRegistry,
