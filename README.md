@@ -44,7 +44,7 @@ const result = await sms.send({
 
 `result.success` is the provider result. Set `redis.url` and `redis.useQueue` to queue the send instead. A provider with its own credentials is registered on this instance. See the [library guide](https://srejonkhan.github.io/sms-bridge/library).
 
-### Server
+### Self Host
 
 Create `.env` with `BULKSMSBD_API_KEY` and `BULKSMSBD_SENDER_IDS`. Then:
 
