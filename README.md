@@ -18,7 +18,7 @@ The guide lives in [`docs/`](docs/index.md). GitHub Pages publishes it at <https
 
 ## Run it
 
-**Self-host.** Clone the repo, copy `configs.example.yaml` to `configs.yaml`, then `docker compose up -d`. The image is `ghcr.io/srejonkhan/sms-bridge`.
+**Self-host.** Pull `ghcr.io/srejonkhan/sms-bridge` and set `SMS_CONFIG` in your own Compose file. Redis is the queue. The guide is [docs/self-host.md](docs/self-host.md).
 
 **Library.** Install with npm, pnpm, yarn, or bun, then call `SMSBridge.send()` from a Bun process. A provider class in your application is registered on that instance. The stock server does not load it.
 

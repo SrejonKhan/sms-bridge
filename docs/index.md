@@ -6,7 +6,7 @@ Runtime is [Bun](https://bun.sh). SQLite goes through `bun:sqlite`. The HTTP ser
 
 ## Which guide
 
-- [Self-host](./self-host.md) with Docker Compose. The image sends through BulkSMSBd, GreenWeb, and sandbox, using `configs.yaml`.
+- [Self-host](./self-host.md) by pulling `ghcr.io/srejonkhan/sms-bridge` and setting providers in your Compose file. The image sends through BulkSMSBd, GreenWeb, and sandbox.
 - [Library](./library.md) embeds `SMSBridge` in your process. `send()` can return immediately (`queued`) or wait for the provider (`sent` or `failed`).
 - [Custom providers](./providers.md) is how a vendor with its own credentials and HTTP shape gets registered.
 - [HTTP API](./http-api.md) is the contract for any language that is not calling the package directly.
@@ -33,6 +33,6 @@ A profile is a tenant. It has an API key, a routing strategy, and the providers 
    - `rule_based` — first matching recipient prefix, then the rule marked `default`.
    - `weighted_distribution` — random pick from configured weights.
    - `fixed` — first remaining candidate.
-   - `priority_failover` and `health_aware` — highest `optimisticBalance * healthScore`. Health is the success ratio over the last 50 attempts. The `health_aware` block in `configs.yaml` records a window and failure threshold; the tracker does not read that block yet.
+   - `priority_failover` and `health_aware` — highest `optimisticBalance * healthScore`. Health is the success ratio over the last 50 attempts. The `health_aware` block in the provider config records a window and failure threshold; the tracker does not read that block yet.
 
 A failed send removes that candidate and asks the engine again.

@@ -47,9 +47,35 @@ export type ProviderCredentials = z.infer<typeof ProviderCredentialsSchema>;
 export type RoutingConfig = z.infer<typeof YamlSchema>["routing"];
 export type FullConfig = z.infer<typeof YamlSchema>;
 
+function parseConfig(data: unknown, source: string): FullConfig {
+  try {
+    return YamlSchema.parse(data);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      throw new Error(
+        `Invalid provider configuration in ${source}: ${error.message}`,
+      );
+    }
+    throw new Error(
+      `Failed to parse provider configuration from ${source}: ${error}`,
+    );
+  }
+}
+
 export function loadProviderCredentials(
   path: string = "/app/config/configs.yaml",
 ): FullConfig {
+  const inline = process.env.SMS_CONFIG?.trim();
+  if (inline) {
+    let data: unknown;
+    try {
+      data = yaml.load(inline);
+    } catch (error) {
+      throw new Error(`Failed to parse SMS_CONFIG: ${error}`);
+    }
+    return parseConfig(data, "SMS_CONFIG");
+  }
+
   const localPath = "./configs.yaml";
   const resolvedPath = existsSync(path)
     ? path
@@ -59,24 +85,22 @@ export function loadProviderCredentials(
 
   if (!resolvedPath) {
     throw new Error(
-      `Provider configuration file not found at ${path} or ${localPath}. Refusing to start.`,
+      "Set SMS_CONFIG, or mount a provider file at /app/config/configs.yaml. Refusing to start.",
     );
   }
 
-  path = resolvedPath;
-
   try {
-    const fileContent = readFileSync(path, "utf8");
-    const data = yaml.load(fileContent);
-    return YamlSchema.parse(data);
+    const fileContent = readFileSync(resolvedPath, "utf8");
+    return parseConfig(yaml.load(fileContent), resolvedPath);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      throw new Error(
-        `Invalid provider configuration in ${path}: ${error.message}`,
-      );
+    if (
+      error instanceof Error &&
+      error.message.startsWith("Invalid provider configuration")
+    ) {
+      throw error;
     }
     throw new Error(
-      `Failed to parse provider configuration at ${path}: ${error}`,
+      `Failed to parse provider configuration at ${resolvedPath}: ${error}`,
     );
   }
 }

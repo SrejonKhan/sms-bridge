@@ -37,7 +37,7 @@ Domain code talks to ports. SQLite, Redis, HTTP, and each SMS vendor are adapter
 
 ## Add a built-in provider
 
-Do this when the vendor should work from `configs.yaml` on the stock server, with no application code. A provider that only your app should know about is registered on `SMSBridge` in that app. See the custom providers page in the docs.
+Do this when the vendor should work on the stock server from `SMS_CONFIG` or `configs.yaml`, with no application code. A provider that only your app should know about is registered on `SMSBridge` in that app. See the custom providers page in the docs.
 
 1. Implement `IProviderGateway` (`send(ctx)`, `checkBalance`) in `src/adapters/providers/`.
 2. Add a `case` for the type string in `ProviderGatewayFactory`.

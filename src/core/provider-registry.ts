@@ -217,7 +217,7 @@ export class ProviderRegistry {
     if (profileId) {
       const pps = await this.providerRepo.findProfileProviders(profileId);
       if (pps && pps.length > 0) {
-        providerIds = await Promise.all(
+        const linked = await Promise.all(
           pps.map(async (pp) => {
             const senderIdStr = await this.providerRepo.getSenderIdString(
               pp.senderId || "",
@@ -225,6 +225,10 @@ export class ProviderRegistry {
             return { id: pp.providerId, senderId: senderIdStr };
           }),
         );
+        // Profile rows can point at database ids that are not the providers
+        // configured for this process. Those links do not select a gateway.
+        const known = linked.filter((p) => this.fullConfig.providers[p.id]);
+        if (known.length > 0) providerIds = known;
       } else {
         const profile = (await this.profileRepo.findById(profileId)) as {
           routingStrategy?: string;

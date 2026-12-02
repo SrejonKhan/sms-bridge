@@ -139,7 +139,7 @@ A factory for a built-in type replaces that built-in.
 
 Start the bridge in your process, call `startWorker()` when sends are queued, and expose whatever HTTP route should call `sms.send()`. Mount the dashboard with `createDashboard(sms)` if you want the UI. [Library](./library.md) shows both calls.
 
-To make the vendor available from `configs.yaml` on the stock server, add it in this repository. The steps are in [Contributing](./contributing.md).
+To make the vendor available on the stock server from `SMS_CONFIG` or `configs.yaml`, add it in this repository. The steps are in [Contributing](./contributing.md).
 
 ## Balance sync
 

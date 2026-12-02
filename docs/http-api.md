@@ -1,6 +1,6 @@
 # HTTP API
 
-Profile routes require `Authorization: Bearer <profile api key>`. The seed command prints that key for a self-hosted server. See [Self-host](./self-host.md).
+Profile routes require `Authorization: Bearer <profile api key>`. The first container start prints that key. See [Self-host](./self-host.md).
 
 Any HTTP client can send. There is no Python package in this repository yet.
 

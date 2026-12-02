@@ -1,76 +1,36 @@
-version: "3.8"
-
 services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
     volumes:
       - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    ports:
-      - "6379:6379"
 
-  api:
-    # Web Portal available at http://localhost:3000/portal
+  sms-bridge:
     image: ghcr.io/srejonkhan/sms-bridge:latest
     restart: unless-stopped
-    environment:
-      - DB_PATH=/app/data/sms-bridge.db
-      - REDIS_URL=redis://redis:6379
-      - PORT=3000
-      - NODE_ENV=production
-    volumes:
-      - ./configs.yaml:/app/config/configs.yaml:ro
-      - sqlite-data:/app/data
     ports:
       - "3000:3000"
-    depends_on:
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-    deploy:
-      replicas: 1
-
-  worker:
-    image: ghcr.io/srejonkhan/sms-bridge:latest
-    restart: unless-stopped
     environment:
-      - DB_PATH=/app/data/sms-bridge.db
-      - REDIS_URL=redis://redis:6379
-      - NODE_ENV=production
+      REDIS_URL: redis://redis:6379
+      SMS_CONFIG: |
+        providers:
+          bulksmsbd:
+            api_key: "replace-me"
+            sender_ids:
+              - "SENDER"
+            base_url: "https://api.bulksmsbd.com/v1"
+          greenweb:
+            api_key: "replace-me"
+            sender_ids:
+              - "SENDER"
+            base_url: "https://api.greenweb.com.bd/api.php"
+        routing:
+          priority_failover: {}
     volumes:
-      - ./configs.yaml:/app/config/configs.yaml:ro
-      - sqlite-data:/app/data
+      - sms-data:/app/data
     depends_on:
-      redis:
-        condition: service_healthy
-    command: ["bun", "run", "src/worker/index.ts"]
-    deploy:
-      replicas: 2
-
-  pulse:
-    image: ghcr.io/srejonkhan/sms-bridge:latest
-    restart: unless-stopped
-    environment:
-      - DB_PATH=/app/data/sms-bridge.db
-      - REDIS_URL=redis://redis:6379
-      - NODE_ENV=production
-    volumes:
-      - ./configs.yaml:/app/config/configs.yaml:ro
-      - sqlite-data:/app/data
-    depends_on:
-      redis:
-        condition: service_healthy
-    command: ["bun", "run", "src/jobs/index.ts"]
+      - redis
 
 volumes:
   redis-data:
-  sqlite-data:
+  sms-data:
