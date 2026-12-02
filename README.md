@@ -15,11 +15,11 @@ The guide is in [`docs/`](docs/index.md). GitHub Pages publishes it at <https://
 
 | Guide | |
 | --- | --- |
-| Self-hosting | [docs/self-host.md](docs/self-host.md) |
-| HTTP API | [docs/http-api.md](docs/http-api.md) |
-| Library | [docs/library.md](docs/library.md) |
-| Better Auth | [docs/better-auth.md](docs/better-auth.md) |
-| Custom providers | [docs/providers.md](docs/providers.md) |
-| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Self-hosting | <https://srejonkhan.github.io/sms-bridge/self-host> |
+| HTTP API | <https://srejonkhan.github.io/sms-bridge/http-api> |
+| Library | <https://srejonkhan.github.io/sms-bridge/library> |
+| Better Auth | <https://srejonkhan.github.io/sms-bridge/better-auth> |
+| Custom providers | <https://srejonkhan.github.io/sms-bridge/providers> |
+| Contributing | <https://srejonkhan.github.io/sms-bridge/contributing> |
 
 Source: <https://github.com/SrejonKhan/sms-bridge>
